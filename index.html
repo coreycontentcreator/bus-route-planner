@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route & Task Tracker - Print Effect Banyule Run</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS & JS for Interactive Map Diagram -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar for task list */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Custom Leaflet DivIcon Marker Styling */
+        .custom-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 11px;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+            border: 2px solid white;
+            transition: transform 0.15s ease;
+        }
+        .custom-pin:hover {
+            transform: scale(1.18);
+            z-index: 1000 !important;
+        }
+        #map {
+            z-index: 1;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col min-h-screen">
+
+    <!-- Top Header & Progress Bar -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-500 p-2 rounded-xl text-slate-900 shadow-sm">
+                        <i data-lucide="map-pin" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight">Print Effect Route Optimizer</h1>
+                            <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-emerald-400 border border-slate-700">
+                                37 Stops + Depot
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 truncate max-w-md">
+                            Start: Factory 3A / 100 Stations St, Nunawading, 3131
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openMultiStopGoogleMaps(0)" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow transition">
+                        <i data-lucide="navigation" class="w-4 h-4"></i>
+                        <span>Leg 1–4 Maps</span>
+                    </button>
+                    <button onclick="openNextPendingStop()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow transition">
+                        <i data-lucide="compass" class="w-4 h-4"></i>
+                        <span>Navigate Next Stop</span>
+                    </button>
+                    <button onclick="resetProgressModal()" title="Reset Progress" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="mt-3">
+                <div class="flex justify-between text-xs font-medium text-slate-300 mb-1">
+                    <span id="progress-label">0 of 37 Stops Completed (0%)</span>
+                    <span id="remaining-label" class="text-emerald-400">37 Remaining</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Split Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Left Column: Interactive Map Diagram & Google Maps Batch Launcher (7 cols on lg) -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            <!-- Map Container -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="map" class="w-4 h-4 text-blue-600"></i>
+                        <h2 class="font-semibold text-sm text-slate-800">Optimized Loop Diagram</h2>
+                    </div>
+                    <!-- Map Legend -->
+                    <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-900 inline-block"></span> Depot</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> Pending</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-lime-500 ring-2 ring-lime-200 inline-block"></span> Sheet Green</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Done</span>
+                    </div>
+                </div>
+                
+                <div id="map" class="w-full h-[360px] sm:h-[440px] lg:h-[500px]"></div>
+                
+                <!-- Google Maps Android Multi-Stop Batch Helper -->
+                <div class="p-3 bg-blue-50/80 border-t border-blue-100">
+                    <div class="flex items-start gap-2.5">
+                        <i data-lucide="smartphone" class="w-5 h-5 text-blue-600 shrink-0 mt-0.5"></i>
+                        <div class="flex-1">
+                            <p class="text-xs font-semibold text-blue-950">Google Maps Android Multi-Stop Launchers (Max 10 waypoints/leg)</p>
+                            <p class="text-[11px] text-blue-800 mt-0.5">Launch the entire optimized route in batches directly inside the Google Maps Android app:</p>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+                                <button onclick="launchGoogleMapsBatch(0)" class="bg-white hover:bg-blue-600 hover:text-white text-blue-700 border border-blue-200 font-semibold text-xs py-1.5 px-2.5 rounded-lg shadow-xs transition flex items-center justify-center gap-1">
+                                    <span>Leg 1 (Depot–#9)</span>
+                                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                                </button>
+                                <button onclick="launchGoogleMapsBatch(1)" class="bg-white hover:bg-blue-600 hover:text-white text-blue-700 border border-blue-200 font-semibold text-xs py-1.5 px-2.5 rounded-lg shadow-xs transition flex items-center justify-center gap-1">
+                                    <span>Leg 2 (#10–#19)</span>
+                                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                                </button>
+                                <button onclick="launchGoogleMapsBatch(2)" class="bg-white hover:bg-blue-600 hover:text-white text-blue-700 border border-blue-200 font-semibold text-xs py-1.5 px-2.5 rounded-lg shadow-xs transition flex items-center justify-center gap-1">
+                                    <span>Leg 3 (#20–#29)</span>
+                                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                                </button>
+                                <button onclick="launchGoogleMapsBatch(3)" class="bg-white hover:bg-blue-600 hover:text-white text-blue-700 border border-blue-200 font-semibold text-xs py-1.5 px-2.5 rounded-lg shadow-xs transition flex items-center justify-center gap-1">
+                                    <span>Leg 4 (#30–#37)</span>
+                                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Route Logic Summary Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Route Optimization Strategy</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="font-bold text-slate-800 block mb-0.5">1. South-West Entry</span>
+                        <span class="text-slate-600">Departs Nunawading via Eastern Fwy / Burke Rd into Ivanhoe (#1–#5) & Heidelberg (#6–#10).</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="font-bold text-slate-800 block mb-0.5">2. Central & North Sweep</span>
+                        <span class="text-slate-600">Sweeps Oriel Rd, Bell St, Southern Rd & Waterdale (#11–#22) up to Bundoora (#23–#24).</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="font-bold text-slate-800 block mb-0.5">3. North-East Return Loop</span>
+                        <span class="text-slate-600">Loops Greensborough, St Helena, Eltham & Montmorency (#25–#33) back via Viewbank/Yallambie (#34–#37).</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Search, Filters & Interactive Task Tracker (5 cols on lg) -->
+        <section class="lg:col-span-5 flex flex-col bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden h-[680px] lg:h-[740px]">
+            <!-- Search & Filter Controls -->
+            <div class="p-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                        <i data-lucide="list-checks" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Stop Sequence & Task Tracker</span>
+                    </h2>
+                    <span id="visible-count" class="text-xs font-medium text-slate-500">Showing 37 stops</span>
+                </div>
+
+                <!-- Search Input -->
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        placeholder="Search BAN ID, street, or suburb (e.g. BAN00699, Heidelberg)..." 
+                        class="w-full pl-9 pr-8 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                    >
+                    <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="setFilter('all')" id="filter-all" class="filter-btn active px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">
+                        All (37)
+                    </button>
+                    <button onclick="setFilter('pending')" id="filter-pending" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">
+                        Pending
+                    </button>
+                    <button onclick="setFilter('completed')" id="filter-completed" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">
+                        Completed
+                    </button>
+                    <button onclick="setFilter('highlighted')" id="filter-highlighted" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-lime-50 text-lime-800 border border-lime-300 hover:bg-lime-100 transition flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-lime-500"></span>
+                        <span>Green Sheet (9)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Stop List -->
+            <div id="stop-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1.5">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Custom Confirmation / Toast Modal (No alert/confirm used) -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-100">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="p-2 bg-amber-100 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-bold text-slate-900 text-base">Reset All Progress?</h3>
+            </div>
+            <p class="text-sm text-slate-600 mb-5">
+                This will uncheck all completed bus stops and reset your route tracker to 0%.
+            </p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                    Cancel
+                </button>
+                <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-xs transition">
+                    Reset Progress
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 pointer-events-none">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">Action completed</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. DATASET: Depot + All 37 Stops Transcribed & Ordered in Optimal Loop
+        // =========================================================================
+        const DEPOT = {
+            id: "DEPOT",
+            name: "Factory 3A / 100 Stations St, Nunawading, 3131",
+            suburb: "Nunawading",
+            postcode: "3131",
+            lat: -37.8213,
+            lng: 145.1764
+        };
+
+        // Ordered geographically from Nunawading -> Ivanhoe -> Heidelberg -> Bellfield/Heidelberg West -> Heidelberg Heights -> Bundoora -> Greensborough -> St Helena -> Eltham -> Montmorency -> Lower Plenty -> Viewbank/Yallambie (Loop back toward Eastern Fwy/Nunawading)
+        const RAW_STOPS = [
+            // Cluster 1: Ivanhoe & Ivanhoe East (Entry from Chandler Hwy / The Boulevard / Lower Heidelberg Rd)
+            { id: "BAN00696", address: "S/S Lower Heidelberg Road after The Boulevard, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7728, lng: 145.0485, green: false },
+            { id: "BAN16851", address: "E/S Heidelberg Road before The Boulevard, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7712, lng: 145.0462, green: false },
+            { id: "BAN22574", address: "W/S Heidelberg Road before Latham Street, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7685, lng: 145.0478, green: false },
+            { id: "BAN00697", address: "S/S Lower Heidelberg Road after Wamba Road, Ivanhoe East, 3079", suburb: "Ivanhoe East", lat: -37.7705, lng: 145.0558, green: false },
+            { id: "BAN00699", address: "S/S Lower Heidelberg Road before Carmichael Street, Ivanhoe East, 3079", suburb: "Ivanhoe East", lat: -37.7675, lng: 145.0615, green: true },
+
+            // Cluster 2: Heidelberg (Lower Heidelberg Rd & Burgundy St)
+            { id: "BAN05548", address: "W/S Lower Heidelberg Road before Yarra Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7588, lng: 145.0695, green: true },
+            { id: "BAN05549", address: "S/S Burgundy Street after Cape Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7565, lng: 145.0672, green: false },
+            { id: "BAN00039", address: "N/S Burgundy Street before Martin Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7554, lng: 145.0638, green: true },
+            { id: "BAN00098", address: "S/S Burgundy Street before Upper Heidelberg Road, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7548, lng: 145.0608, green: false },
+            { id: "BAN00040", address: "N/S Burgundy Street before Stradbroke Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7540, lng: 145.0575, green: true },
+
+            // Cluster 3: Ivanhoe North / Bellfield / Heidelberg West (Oriel Rd & Bell St)
+            { id: "BAN00693", address: "E/S Oriel Road before Ford Street, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7595, lng: 145.0435, green: false },
+            { id: "BAN00310", address: "W/S Oriel Road Opposite Perkins Street, Bellfield, 3081", suburb: "Bellfield", lat: -37.7512, lng: 145.0428, green: false },
+            { id: "BAN10048", address: "S/S Bell Street after Skeffington Street, Bellfield, 3081", suburb: "Bellfield", lat: -37.7445, lng: 145.0398, green: false },
+            { id: "BAN10049", address: "S/S Bell Street after Oriel Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7449, lng: 145.0436, green: false },
+            { id: "BAN10965", address: "N/S Bell Street after Liberty Parade, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7453, lng: 145.0472, green: false },
+            { id: "BAN10051", address: "S/S Bell Street after Waterdale Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7458, lng: 145.0505, green: false },
+
+            // Cluster 4: Heidelberg West & Heidelberg Heights (Southern Rd, Waterdale Rd, Dougharty Rd)
+            { id: "BAN01491", address: "N/S Southern Road after Oriel Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7385, lng: 145.0442, green: true },
+            { id: "BAN00496", address: "S/S Southern Road before Oriel Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7388, lng: 145.0425, green: true },
+            { id: "BAN00073", address: "S/S Southern Road after Waiora Road, Heidelberg Heights, 3081", suburb: "Heidelberg Heights", lat: -37.7393, lng: 145.0485, green: false },
+            { id: "BAN00069", address: "N/S Southern Road after Lawson Parade, Heidelberg Heights, 3081", suburb: "Heidelberg Heights", lat: -37.7397, lng: 145.0528, green: false },
+            { id: "BAN00108", address: "E/S Waterdale Road after Crecy Court, Heidelberg Heights, 3081", suburb: "Heidelberg Heights", lat: -37.7355, lng: 145.0518, green: false },
+            { id: "BAN00763", address: "S/S Dougharty Road after Waterdale Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7312, lng: 145.0522, green: true },
+
+            // Cluster 5: Bundoora & Macleod (Northern Extension)
+            { id: "BAN02695", address: "N/S Grimshaw Street after Plenty Road, Bundoora, 3083", suburb: "Bundoora", lat: -37.7012, lng: 145.0605, green: false },
+            { id: "BAN02699", address: "N/S Grimshaw Street after Warrawee Drive, Bundoora, 3083", suburb: "Bundoora", lat: -37.7024, lng: 145.0755, green: true },
+            { id: "BAN11017", address: "W/S Greensborough Hwy after Fairlie Avenue, Macleod, 3085", suburb: "Macleod", lat: -37.7175, lng: 145.0835, green: false },
+
+            // Cluster 6: Greensborough, St Helena & Eltham North (North-East Loop)
+            { id: "BAN04810", address: "W/S Para Road after Flintoff Street, Greensborough, 3088", suburb: "Greensborough", lat: -37.7042, lng: 145.1038, green: false },
+            { id: "BAN20760", address: "E/S Diamond Creek Road after Greenhill Road, Greensborough, 3088", suburb: "Greensborough", lat: -37.6945, lng: 145.1112, green: false },
+            { id: "BAN00542", address: "S/S Karingal Drive before Leach Drive, Greensborough, 3088", suburb: "Greensborough", lat: -37.6928, lng: 145.1225, green: false },
+            { id: "BAN21422", address: "E/S St Helena Road opp Anthony Beale Reserve, St Helena, 3088", suburb: "St Helena", lat: -37.6952, lng: 145.1348, green: false },
+            { id: "BAN01745", address: "N/S St Helena Road before Wallowa Road, Eltham North, 3095", suburb: "Eltham North", lat: -37.6988, lng: 145.1455, green: false },
+
+            // Cluster 7: Eltham, Montmorency & Lower Plenty (Southbound Return)
+            { id: "BAN10937", address: "W/S Sherbourne Road after Bridge Road, Eltham, 3095", suburb: "Eltham", lat: -37.7145, lng: 145.1385, green: false },
+            { id: "BAN10942", address: "S/S Sherbourne Road before Hughes Street, Montmorency, 3094", suburb: "Montmorency", lat: -37.7158, lng: 145.1255, green: false },
+            { id: "BAN00726", address: "W/S Para Road after Rattray Road, Montmorency, 3094", suburb: "Montmorency", lat: -37.7165, lng: 145.1128, green: false },
+            { id: "BAN04812", address: "E/S Para Road before Rattray Road, Montmorency, 3094", suburb: "Montmorency", lat: -37.7172, lng: 145.1135, green: false },
+            { id: "BAN10929", address: "S/S Main Road before Old Eltham Road, Lower Plenty, 3093", suburb: "Lower Plenty", lat: -37.7375, lng: 145.1142, green: false },
+
+            // Cluster 8: Viewbank & Yallambie (Final Corridor back toward Rosanna/Bulleen/Nunawading)
+            { id: "BAN01719", address: "N/S Lower Plenty Road before Yallambie Road, Viewbank, 3085", suburb: "Viewbank", lat: -37.7382, lng: 145.0985, green: false },
+            { id: "BAN08513", address: "N/S Lower Plenty Road after Crew Street, Viewbank, 3085", suburb: "Viewbank", lat: -37.7395, lng: 145.0912, green: false },
+            { id: "BAN10983", address: "N/S Lower Plenty Road before Drysdale Street, Yallambie, 3085", suburb: "Yallambie", lat: -37.7412, lng: 145.0838, green: false }
+        ];
+
+        // Add sequence numbers (1..37)
+        const STOPS = RAW_STOPS.map((stop, idx) => ({
+            ...stop,
+            seq: idx + 1
+        }));
+
+        // =========================================================================
+        // 2. STATE MANAGEMENT (LocalStorage Persistence)
+        // =========================================================================
+        const STORAGE_KEY = 'print_effect_banyule_completed_v1';
+        let completedSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let map;
+        let markersById = {};
+        let routePolyline;
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedSet]));
+        }
+
+        // =========================================================================
+        // 3. GOOGLE MAPS ANDROID DEEP LINKING & ROUTE URL BUILDERS
+        // =========================================================================
+        // Generates a clean search query string for Google Maps geocoding accuracy
+        function getCleanMapsQuery(stop) {
+            // Strip leading "W/S ", "S/S ", "N/S ", "E/S " direction prefixes so Google Maps finds the exact intersection
+            const cleaned = stop.address.replace(/^(W\/S|S\/S|N\/S|E\/S)\s+/i, '');
+            return `${cleaned}, VIC, Australia`;
+        }
+
+        // Single stop navigation link (opens Google Maps app directly on Android)
+        function getSingleStopMapsUrl(stop) {
+            const dest = encodeURIComponent(getCleanMapsQuery(stop));
+            return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
+        }
+
+        // Multi-stop batch link (Google Maps supports Origin + up to 9 Waypoints + Destination = 10 stops per URL)
+        function launchGoogleMapsBatch(batchIndex) {
+            const batchSize = 9; // 9 stops per leg keeps it safely inside Google Maps' 10-point mobile limit
+            const startIdx = batchIndex * batchSize;
+            const chunk = STOPS.slice(startIdx, startIdx + batchSize);
+
+            if (chunk.length === 0) return;
+
+            let originStr;
+            if (batchIndex === 0) {
+                originStr = encodeURIComponent(DEPOT.name + ", VIC, Australia");
+            } else {
+                // Start from the final stop of the previous leg for seamless continuity
+                const prevStop = STOPS[startIdx - 1];
+                originStr = encodeURIComponent(getCleanMapsQuery(prevStop));
+            }
+
+            const destinationStop = chunk[chunk.length - 1];
+            const destStr = encodeURIComponent(getCleanMapsQuery(destinationStop));
+
+            const waypointsList = chunk.slice(0, -1).map(s => getCleanMapsQuery(s));
+            const waypointsParam = waypointsList.length > 0
+                ? `&waypoints=${encodeURIComponent(waypointsList.join('|'))}`
+                : '';
+
+            const url = `https://www.google.com/maps/dir/?api=1&origin=${originStr}&destination=${destStr}${waypointsParam}&travelmode=driving`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+            showToast(`Opened Leg ${batchIndex + 1} in Google Maps`);
+        }
+
+        function openMultiStopGoogleMaps(idx) {
+            launchGoogleMapsBatch(idx);
+        }
+
+        function openNextPendingStop() {
+            const nextStop = STOPS.find(s => !completedSet.has(s.id));
+            if (!nextStop) {
+                showToast("All 37 stops are completed!");
+                return;
+            }
+            window.open(getSingleStopMapsUrl(nextStop), '_blank', 'noopener,noreferrer');
+            focusStopOnMap(nextStop.id);
+        }
+
+        // =========================================================================
+        // 4. INTERACTIVE LEAFLET MAP DIAGRAM
+        // =========================================================================
+        function initMap() {
+            map = L.map('map', {
+                zoomControl: true,
+                scrollWheelZoom: true
+            }).setView([-37.745, 145.095], 12);
+
+            // Clean CartoDB Positron tile layer for high contrast route visibility
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap &copy; CARTO',
+                subdomains: 'abcd',
+                maxZoom: 19
+            }).addTo(map);
+
+            // Draw Route Polyline connecting Depot -> Stop 1 -> ... -> Stop 37 -> Depot
+            const routeCoords = [
+                [DEPOT.lat, DEPOT.lng],
+                ...STOPS.map(s => [s.lat, s.lng]),
+                [DEPOT.lat, DEPOT.lng]
+            ];
+
+            routePolyline = L.polyline(routeCoords, {
+                color: '#2563eb',
+                weight: 3.5,
+                opacity: 0.7,
+                dashArray: '8, 6',
+                lineJoin: 'round'
+            }).addTo(map);
+
+            // Add Depot Marker
+            const depotIcon = L.divIcon({
+                className: '',
+                html: `<div class="custom-pin bg-slate-900 w-8 h-8 text-xs ring-4 ring-slate-900/20">HQ</div>`,
+                iconSize: [32, 32],
+                iconAnchor: [16, 16]
+            });
+
+            L.marker([DEPOT.lat, DEPOT.lng], { icon: depotIcon })
+                .addTo(map)
+                .bindPopup(`
+                    <div class="p-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Start / Finish Depot</span>
+                        <h4 class="font-bold text-slate-900 text-xs mt-0.5">${DEPOT.name}</h4>
+                    </div>
+                `);
+
+            // Add Stop Markers
+            STOPS.forEach(stop => {
+                const marker = L.marker([stop.lat, stop.lng], {
+                    icon: createStopIcon(stop)
+                }).addTo(map);
+
+                marker.bindPopup(() => createPopupHTML(stop));
+                markersById[stop.id] = marker;
+            });
+
+            // Fit bounds to show all stops nicely
+            const group = new L.featureGroup([
+                L.marker([DEPOT.lat, DEPOT.lng]),
+                ...Object.values(markersById)
+            ]);
+            map.fitBounds(group.getBounds().pad(0.08));
+        }
+
+        function createStopIcon(stop) {
+            const isDone = completedSet.has(stop.id);
+            let bgClass = 'bg-blue-600';
+            if (isDone) {
+                bgClass = 'bg-emerald-600 opacity-85';
+            } else if (stop.green) {
+                bgClass = 'bg-lime-500 text-slate-950 ring-2 ring-lime-300';
+            }
+
+            return L.divIcon({
+                className: '',
+                html: `<div class="custom-pin ${bgClass} w-6 h-6">${stop.seq}</div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+        }
+
+        function createPopupHTML(stop) {
+            const isDone = completedSet.has(stop.id);
+            return `
+                <div class="min-w-[210px] p-0.5 font-sans">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-800">
+                            Stop #${stop.seq} • ${stop.id}
+                        </span>
+                        ${stop.green ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-lime-200 text-lime-900">Green</span>' : ''}
+                    </div>
+                    <p class="text-xs font-medium text-slate-700 leading-snug mb-2.5">${stop.address}</p>
+                    <div class="flex items-center gap-1.5">
+                        <a href="${getSingleStopMapsUrl(stop)}" target="_blank" rel="noopener noreferrer"
+                           class="flex-1 inline-flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold py-1.5 px-2 rounded-lg transition">
+                           <span>Navigate</span>
+                        </a>
+                        <button onclick="toggleStopComplete('${stop.id}')"
+                           class="flex-1 inline-flex items-center justify-center gap-1 ${isDone ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'} text-[11px] font-semibold py-1.5 px-2 rounded-lg transition">
+                           <span>${isDone ? 'Undo' : 'Mark Done'}</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateMapMarkers() {
+            STOPS.forEach(stop => {
+                const marker = markersById[stop.id];
+                if (marker) {
+                    marker.setIcon(createStopIcon(stop));
+                }
+            });
+        }
+
+        function focusStopOnMap(stopId) {
+            const stop = STOPS.find(s => s.id === stopId);
+            const marker = markersById[stopId];
+            if (stop && marker && map) {
+                map.setView([stop.lat, stop.lng], 15, { animate: true });
+                marker.openPopup();
+            }
+        }
+
+        // =========================================================================
+        // 5. TASK TRACKER RENDERING & FILTERING
+        // =========================================================================
+        function toggleStopComplete(stopId) {
+            if (completedSet.has(stopId)) {
+                completedSet.delete(stopId);
+                showToast(`Unmarked ${stopId}`);
+            } else {
+                completedSet.add(stopId);
+                showToast(`Completed ${stopId}`);
+            }
+            saveState();
+            updateMapMarkers();
+            renderList();
+            updateProgressUI();
+
+            // Refresh popup if open
+            const marker = markersById[stopId];
+            if (marker && marker.isPopupOpen()) {
+                const stop = STOPS.find(s => s.id === stopId);
+                marker.setPopupContent(createPopupHTML(stop));
+            }
+        }
+
+        function updateProgressUI() {
+            const total = STOPS.length;
+            const done = completedSet.size;
+            const pct = Math.round((done / total) * 100);
+
+            document.getElementById('progress-label').textContent = `${done} of ${total} Stops Completed (${pct}%)`;
+            document.getElementById('remaining-label').textContent = `${total - done} Remaining`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-900', 'text-white');
+                if (btn.id === 'filter-highlighted') {
+                    btn.classList.add('bg-lime-50', 'text-lime-800');
+                } else {
+                    btn.classList.add('bg-white', 'text-slate-600');
+                }
+            });
+
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-white', 'text-slate-600', 'bg-lime-50', 'text-lime-800');
+                activeBtn.classList.add('bg-slate-900', 'text-white');
+            }
+            renderList();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            searchQuery = '';
+            document.getElementById('clear-search').classList.add('hidden');
+            renderList();
+        }
+
+        function renderList() {
+            const container = document.getElementById('stop-list');
+            const query = searchQuery.toLowerCase().trim();
+
+            const filtered = STOPS.filter(stop => {
+                const isDone = completedSet.has(stop.id);
+                if (currentFilter === 'pending' && isDone) return false;
+                if (currentFilter === 'completed' && !isDone) return false;
+                if (currentFilter === 'highlighted' && !stop.green) return false;
+
+                if (query) {
+                    const matchId = stop.id.toLowerCase().includes(query);
+                    const matchAddr = stop.address.toLowerCase().includes(query);
+                    const matchSuburb = stop.suburb.toLowerCase().includes(query);
+                    const matchSeq = `#${stop.seq}` === query || `${stop.seq}` === query;
+                    return matchId || matchAddr || matchSuburb || matchSeq;
+                }
+                return true;
+            });
+
+            document.getElementById('visible-count').textContent = `Showing ${filtered.length} of ${STOPS.length}`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 px-4">
+                        <p class="text-sm font-semibold text-slate-700">No matching bus stops found</p>
+                        <p class="text-xs text-slate-400 mt-1">Try clearing your search or switching filter tabs.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(stop => {
+                const isDone = completedSet.has(stop.id);
+                const cardBg = isDone
+                    ? 'bg-emerald-50/50 border-emerald-200/80'
+                    : (stop.green ? 'bg-lime-50/40 border-lime-200' : 'bg-white border-slate-150 hover:border-slate-300');
+
+                return `
+                    <div class="group flex items-start gap-3 p-3 rounded-xl border ${cardBg} transition">
+                        <!-- Custom Checkbox -->
+                        <button 
+                            onclick="toggleStopComplete('${stop.id}')"
+                            aria-label="Mark ${stop.id} as completed"
+                            class="mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border transition ${
+                                isDone 
+                                ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs' 
+                                : 'bg-white border-slate-300 hover:border-emerald-500 text-transparent'
+                            }"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </button>
+
+                        <!-- Stop Info -->
+                        <div class="flex-1 min-w-0 cursor-pointer" onclick="focusStopOnMap('${stop.id}')">
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-900 text-white'}">
+                                    #${stop.seq}
+                                </span>
+                                <span class="text-xs font-bold tracking-tight ${stop.green ? 'bg-lime-300/80 text-slate-900 px-1.5 py-0.5 rounded' : 'text-slate-800'}">
+                                    ${stop.id}
+                                </span>
+                                <span class="text-[11px] font-medium text-slate-400">• ${stop.suburb}</span>
+                            </div>
+                            <p class="text-xs leading-relaxed ${isDone ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">
+                                ${stop.address}
+                            </p>
+                        </div>
+
+                        <!-- Android Google Maps Direct Action -->
+                        <div class="flex flex-col sm:flex-row items-center gap-1.5 shrink-0">
+                            <button 
+                                onclick="focusStopOnMap('${stop.id}')"
+                                title="Locate on Map"
+                                class="p-2 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                    <path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path>
+                                </svg>
+                            </button>
+                            <a 
+                                href="${getSingleStopMapsUrl(stop)}" 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                title="Open in Google Maps App"
+                                class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 hover:border-blue-600 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition"
+                            >
+                                <span>Maps</span>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14M5 5v14h14v-5"></path>
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 6. MODAL & TOAST UTILITIES
+        // =========================================================================
+        function resetProgressModal() {
+            const modal = document.getElementById('modal-overlay');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('modal-overlay');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmReset() {
+            completedSet.clear();
+            saveState();
+            updateMapMarkers();
+            renderList();
+            updateProgressUI();
+            closeModal();
+            showToast('Progress reset to 0%');
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2400);
+        }
+
+        // =========================================================================
+        // 7. INITIALIZATION
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initMap();
+            renderList();
+            updateProgressUI();
+
+            const searchInput = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search');
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                if (searchQuery.length > 0) {
+                    clearBtn.classList.remove('hidden');
+                } else {
+                    clearBtn.classList.add('hidden');
+                }
+                renderList();
+            });
+        });
+    </script>
+</body>
+</html>
