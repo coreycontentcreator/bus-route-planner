@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route & Task Tracker - Print Effect Banyule & Manningham Run</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS & JS for Interactive Map Diagram -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- SheetJS (xlsx) for Excel & CSV parsing directly in browser -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <!-- Tesseract.js for OCR Image Parsing directly in browser -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .custom-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 11px;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+            border: 2px solid white;
+            transition: transform 0.15s ease;
+        }
+        .custom-pin:hover {
+            transform: scale(1.18);
+            z-index: 1000 !important;
+        }
+        #map {
+            z-index: 1;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col min-h-screen">
+
+    <!-- Top Header & Progress Bar -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-500 p-2 rounded-xl text-slate-900 shadow-sm">
+                        <i data-lucide="map-pin" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight">Print Effect Route Optimizer</h1>
+                            <span id="header-badge" class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-emerald-400 border border-slate-700">
+                                37 Stops + Depot
+                            </span>
+                        </div>
+                        <p id="header-depot" class="text-xs text-slate-400 truncate max-w-md">
+                            Start: Factory 3A / 100 Stations St, Nunawading, 3131
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openUploadModal()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow transition">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>Upload Sheet / Image</span>
+                    </button>
+                    <button onclick="openNextPendingStop()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow transition">
+                        <i data-lucide="compass" class="w-4 h-4"></i>
+                        <span>Navigate Next Stop</span>
+                    </button>
+                    <button onclick="resetProgressModal()" title="Reset Progress" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="mt-3">
+                <div class="flex justify-between text-xs font-medium text-slate-300 mb-1">
+                    <span id="progress-label">0 of 37 Stops Completed (0%)</span>
+                    <span id="remaining-label" class="text-emerald-400">37 Remaining</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Split Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Left Column: Interactive Map Diagram & Route Controls (7 cols on lg) -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            <!-- Route Mode & Day Selector Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Route Mode:</span>
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1">
+                        <button id="mode-existing" onclick="setRouteMode('existing')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition">
+                            Existing (Sheet Order)
+                        </button>
+                        <button id="mode-optimized" onclick="setRouteMode('optimized')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                            Optimize Best Route
+                        </button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5" id="day-filter-bar">
+                    <!-- Dynamic Day Pills (All, Day 1, Day 2, Day 3...) -->
+                </div>
+            </div>
+
+            <!-- Map Container -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="map" class="w-4 h-4 text-blue-600"></i>
+                        <h2 class="font-semibold text-sm text-slate-800">Route Map Diagram</h2>
+                    </div>
+                    <!-- Map Legend -->
+                    <div id="map-legend" class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-900 inline-block"></span> Depot</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Day 1</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> Day 2</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span> Day 3</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span> Done</span>
+                    </div>
+                </div>
+                
+                <div id="map" class="w-full h-[360px] sm:h-[440px] lg:h-[500px]"></div>
+                
+                <!-- Google Maps Android Multi-Stop Batch Helper -->
+                <div class="p-3 bg-blue-50/80 border-t border-blue-100">
+                    <div class="flex items-start gap-2.5">
+                        <i data-lucide="smartphone" class="w-5 h-5 text-blue-600 shrink-0 mt-0.5"></i>
+                        <div class="flex-1">
+                            <p class="text-xs font-semibold text-blue-950">Google Maps Android Multi-Stop Launchers (Max 9 stops/leg)</p>
+                            <p class="text-[11px] text-blue-800 mt-0.5">Launches the currently visible Day & Route Mode in batches directly inside the Google Maps Android app:</p>
+                            <div id="batch-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+                                <!-- Generated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Route Stats Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Active Route Summary</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="text-slate-500 block">Total Stops</span>
+                        <span id="stat-stops" class="font-bold text-slate-900 text-sm">37</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="text-slate-500 block">Est. Distance</span>
+                        <span id="stat-distance" class="font-bold text-blue-700 text-sm">-- km</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="text-slate-500 block">Route Mode</span>
+                        <span id="stat-mode" class="font-bold text-emerald-700 text-sm">Sheet Order</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="text-slate-500 block">Data Source</span>
+                        <span id="stat-source" class="font-bold text-slate-800 text-sm truncate">Built-in Banyule</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Search, Filters & Interactive Task Tracker (5 cols on lg) -->
+        <section class="lg:col-span-5 flex flex-col bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden h-[680px] lg:h-[780px]">
+            <!-- Search & Filter Controls -->
+            <div class="p-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                        <i data-lucide="list-checks" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Stop Sequence & Task Tracker</span>
+                    </h2>
+                    <span id="visible-count" class="text-xs font-medium text-slate-500">Showing 37 stops</span>
+                </div>
+
+                <!-- Search Input -->
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        placeholder="Search Site ID, street, suburb, or day..." 
+                        class="w-full pl-9 pr-8 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                    >
+                    <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Status Filter Pills -->
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="setFilter('all')" id="filter-all" class="filter-btn active px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">
+                        All
+                    </button>
+                    <button onclick="setFilter('pending')" id="filter-pending" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">
+                        Pending
+                    </button>
+                    <button onclick="setFilter('completed')" id="filter-completed" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">
+                        Completed
+                    </button>
+                    <button onclick="setFilter('highlighted')" id="filter-highlighted" class="filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-lime-50 text-lime-800 border border-lime-300 hover:bg-lime-100 transition flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-lime-500"></span>
+                        <span>Sheet Highlight</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Stop List -->
+            <div id="stop-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1.5">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Upload Spreadsheet / Image Modal -->
+    <div id="upload-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-indigo-100 text-indigo-700 rounded-xl">
+                        <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Import Route Sheet or Image</h3>
+                        <p class="text-xs text-slate-500">Supports Excel (.xlsx, .xls), CSV, or Photo (.jpg, .png)</p>
+                    </div>
+                </div>
+                <button onclick="closeUploadModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Dropzone -->
+            <label for="file-upload" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50 hover:bg-indigo-50/40 rounded-2xl p-6 cursor-pointer transition text-center">
+                <i data-lucide="upload-cloud" class="w-10 h-10 text-indigo-500 mb-2"></i>
+                <p class="text-sm font-semibold text-slate-800">Tap to choose a Spreadsheet or Image</p>
+                <p class="text-xs text-slate-500 mt-1">Columns supported: <b>Day, Order, Site Name, Address, Latitude, Longitude, Scheduled at</b></p>
+                <input id="file-upload" type="file" accept=".xlsx,.xls,.csv,image/*" class="hidden" onchange="handleFileUpload(event)">
+            </label>
+
+            <!-- Status / Progress Area -->
+            <div id="upload-status" class="hidden mt-4 p-3 rounded-xl bg-indigo-50 border border-indigo-100">
+                <div class="flex items-center gap-2.5 text-indigo-900 text-xs font-semibold">
+                    <div class="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                    <span id="upload-status-text">Analyzing file...</span>
+                </div>
+                <div class="w-full bg-indigo-200 rounded-full h-1.5 mt-2 overflow-hidden">
+                    <div id="upload-progress-bar" class="bg-indigo-600 h-1.5 rounded-full transition-all" style="width: 15%"></div>
+                </div>
+            </div>
+
+            <!-- Quick Sample Loader Info -->
+            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-slate-500">All processing runs locally on your device. No API key needed.</span>
+                <button onclick="restoreDefaultDataset()" class="text-blue-600 hover:underline font-semibold">
+                    Restore Built-in Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-100">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="p-2 bg-amber-100 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-bold text-slate-900 text-base">Reset All Progress?</h3>
+            </div>
+            <p class="text-sm text-slate-600 mb-5">
+                This will uncheck all completed bus stops and reset your route tracker to 0%.
+            </p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                    Cancel
+                </button>
+                <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-xs transition">
+                    Reset Progress
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 pointer-events-none">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">Action completed</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. DEFAULT DATASET & DAY COLOR PALETTE (Matches Attached Sheet Colors)
+        // =========================================================================
+        const DAY_COLORS = {
+            1: { hex: '#10b981', badge: 'bg-emerald-500 text-white', light: 'bg-emerald-50 border-emerald-200 text-emerald-900', label: 'Day 1' }, // Green
+            2: { hex: '#0ea5e9', badge: 'bg-sky-500 text-white', light: 'bg-sky-50 border-sky-200 text-sky-900', label: 'Day 2' },         // Blue
+            3: { hex: '#f97316', badge: 'bg-orange-500 text-white', light: 'bg-orange-50 border-orange-200 text-orange-900', label: 'Day 3' }, // Orange
+            4: { hex: '#a855f7', badge: 'bg-purple-500 text-white', light: 'bg-purple-50 border-purple-200 text-purple-900', label: 'Day 4' },
+            5: { hex: '#ec4899', badge: 'bg-pink-500 text-white', light: 'bg-pink-50 border-pink-200 text-pink-900', label: 'Day 5' }
+        };
+
+        function getDayColor(dayNum) {
+            const key = Number(dayNum) || 1;
+            return DAY_COLORS[key] || { hex: '#2563eb', badge: 'bg-blue-600 text-white', light: 'bg-blue-50 border-blue-200 text-blue-900', label: `Day ${key}` };
+        }
+
+        let DEPOT = {
+            id: "DEPOT",
+            name: "Factory 3A / 100 Stations St, Nunawading, 3131",
+            suburb: "Nunawading",
+            lat: -37.8213,
+            lng: 145.1764
+        };
+
+        const DEFAULT_STOPS = [
+            { id: "BAN00696", address: "S/S Lower Heidelberg Road after The Boulevard, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7728, lng: 145.0485, green: false, day: 1, originalOrder: 1 },
+            { id: "BAN16851", address: "E/S Heidelberg Road before The Boulevard, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7712, lng: 145.0462, green: false, day: 1, originalOrder: 2 },
+            { id: "BAN22574", address: "W/S Heidelberg Road before Latham Street, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7685, lng: 145.0478, green: false, day: 1, originalOrder: 3 },
+            { id: "BAN00697", address: "S/S Lower Heidelberg Road after Wamba Road, Ivanhoe East, 3079", suburb: "Ivanhoe East", lat: -37.7705, lng: 145.0558, green: false, day: 1, originalOrder: 4 },
+            { id: "BAN00699", address: "S/S Lower Heidelberg Road before Carmichael Street, Ivanhoe East, 3079", suburb: "Ivanhoe East", lat: -37.7675, lng: 145.0615, green: true, day: 1, originalOrder: 5 },
+            { id: "BAN05548", address: "W/S Lower Heidelberg Road before Yarra Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7588, lng: 145.0695, green: true, day: 1, originalOrder: 6 },
+            { id: "BAN05549", address: "S/S Burgundy Street after Cape Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7565, lng: 145.0672, green: false, day: 1, originalOrder: 7 },
+            { id: "BAN00039", address: "N/S Burgundy Street before Martin Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7554, lng: 145.0638, green: true, day: 1, originalOrder: 8 },
+            { id: "BAN00098", address: "S/S Burgundy Street before Upper Heidelberg Road, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7548, lng: 145.0608, green: false, day: 1, originalOrder: 9 },
+            { id: "BAN00040", address: "N/S Burgundy Street before Stradbroke Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7540, lng: 145.0575, green: true, day: 1, originalOrder: 10 },
+            { id: "BAN00693", address: "E/S Oriel Road before Ford Street, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7595, lng: 145.0435, green: false, day: 1, originalOrder: 11 },
+            { id: "BAN00310", address: "W/S Oriel Road Opposite Perkins Street, Bellfield, 3081", suburb: "Bellfield", lat: -37.7512, lng: 145.0428, green: false, day: 1, originalOrder: 12 },
+            { id: "BAN10048", address: "S/S Bell Street after Skeffington Street, Bellfield, 3081", suburb: "Bellfield", lat: -37.7445, lng: 145.0398, green: false, day: 2, originalOrder: 1 },
+            { id: "BAN10049", address: "S/S Bell Street after Oriel Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7449, lng: 145.0436, green: false, day: 2, originalOrder: 2 },
+            { id: "BAN10965", address: "N/S Bell Street after Liberty Parade, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7453, lng: 145.0472, green: false, day: 2, originalOrder: 3 },
+            { id: "BAN10051", address: "S/S Bell Street after Waterdale Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7458, lng: 145.0505, green: false, day: 2, originalOrder: 4 },
+            { id: "BAN01491", address: "N/S Southern Road after Oriel Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7385, lng: 145.0442, green: true, day: 2, originalOrder: 5 },
+            { id: "BAN00496", address: "S/S Southern Road before Oriel Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7388, lng: 145.0425, green: true, day: 2, originalOrder: 6 },
+            { id: "BAN00073", address: "S/S Southern Road after Waiora Road, Heidelberg Heights, 3081", suburb: "Heidelberg Heights", lat: -37.7393, lng: 145.0485, green: false, day: 2, originalOrder: 7 },
+            { id: "BAN00069", address: "N/S Southern Road after Lawson Parade, Heidelberg Heights, 3081", suburb: "Heidelberg Heights", lat: -37.7397, lng: 145.0528, green: false, day: 2, originalOrder: 8 },
+            { id: "BAN00108", address: "E/S Waterdale Road after Crecy Court, Heidelberg Heights, 3081", suburb: "Heidelberg Heights", lat: -37.7355, lng: 145.0518, green: false, day: 2, originalOrder: 9 },
+            { id: "BAN00763", address: "S/S Dougharty Road after Waterdale Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7312, lng: 145.0522, green: true, day: 2, originalOrder: 10 },
+            { id: "BAN02695", address: "N/S Grimshaw Street after Plenty Road, Bundoora, 3083", suburb: "Bundoora", lat: -37.7012, lng: 145.0605, green: false, day: 2, originalOrder: 11 },
+            { id: "BAN02699", address: "N/S Grimshaw Street after Warrawee Drive, Bundoora, 3083", suburb: "Bundoora", lat: -37.7024, lng: 145.0755, green: true, day: 2, originalOrder: 12 },
+            { id: "BAN11017", address: "W/S Greensborough Hwy after Fairlie Avenue, Macleod, 3085", suburb: "Macleod", lat: -37.7175, lng: 145.0835, green: false, day: 3, originalOrder: 1 },
+            { id: "BAN04810", address: "W/S Para Road after Flintoff Street, Greensborough, 3088", suburb: "Greensborough", lat: -37.7042, lng: 145.1038, green: false, day: 3, originalOrder: 2 },
+            { id: "BAN20760", address: "E/S Diamond Creek Road after Greenhill Road, Greensborough, 3088", suburb: "Greensborough", lat: -37.6945, lng: 145.1112, green: false, day: 3, originalOrder: 3 },
+            { id: "BAN00542", address: "S/S Karingal Drive before Leach Drive, Greensborough, 3088", suburb: "Greensborough", lat: -37.6928, lng: 145.1225, green: false, day: 3, originalOrder: 4 },
+            { id: "BAN21422", address: "E/S St Helena Road opp Anthony Beale Reserve, St Helena, 3088", suburb: "St Helena", lat: -37.6952, lng: 145.1348, green: false, day: 3, originalOrder: 5 },
+            { id: "BAN01745", address: "N/S St Helena Road before Wallowa Road, Eltham North, 3095", suburb: "Eltham North", lat: -37.6988, lng: 145.1455, green: false, day: 3, originalOrder: 6 },
+            { id: "BAN10937", address: "W/S Sherbourne Road after Bridge Road, Eltham, 3095", suburb: "Eltham", lat: -37.7145, lng: 145.1385, green: false, day: 3, originalOrder: 7 },
+            { id: "BAN10942", address: "S/S Sherbourne Road before Hughes Street, Montmorency, 3094", suburb: "Montmorency", lat: -37.7158, lng: 145.1255, green: false, day: 3, originalOrder: 8 },
+            { id: "BAN00726", address: "W/S Para Road after Rattray Road, Montmorency, 3094", suburb: "Montmorency", lat: -37.7165, lng: 145.1128, green: false, day: 3, originalOrder: 9 },
+            { id: "BAN04812", address: "E/S Para Road before Rattray Road, Montmorency, 3094", suburb: "Montmorency", lat: -37.7172, lng: 145.1135, green: false, day: 3, originalOrder: 10 },
+            { id: "BAN10929", address: "S/S Main Road before Old Eltham Road, Lower Plenty, 3093", suburb: "Lower Plenty", lat: -37.7375, lng: 145.1142, green: false, day: 3, originalOrder: 11 },
+            { id: "BAN01719", address: "N/S Lower Plenty Road before Yallambie Road, Viewbank, 3085", suburb: "Viewbank", lat: -37.7382, lng: 145.0985, green: false, day: 3, originalOrder: 12 },
+            { id: "BAN08513", address: "N/S Lower Plenty Road after Crew Street, Viewbank, 3085", suburb: "Viewbank", lat: -37.7395, lng: 145.0912, green: false, day: 3, originalOrder: 13 },
+            { id: "BAN10983", address: "N/S Lower Plenty Road before Drysdale Street, Yallambie, 3085", suburb: "Yallambie", lat: -37.7412, lng: 145.0838, green: false, day: 3, originalOrder: 14 }
+        ];
+
+        // =========================================================================
+        // 2. STATE MANAGEMENT
+        // =========================================================================
+        const STORAGE_KEY_DONE = 'print_effect_completed_v2';
+        const STORAGE_KEY_DATA = 'print_effect_dataset_v2';
+
+        let rawStops = [];
+        let activeStops = []; // Filtered by Day & ordered by Route Mode
+        let completedSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_DONE) || '[]'));
+        let routeMode = 'existing'; // 'existing' or 'optimized'
+        let selectedDay = 'all';    // 'all' or number (1, 2, 3...)
+        let currentFilter = 'all';  // 'all', 'pending', 'completed', 'highlighted'
+        let searchQuery = '';
+        let dataSourceLabel = 'Built-in Banyule';
+
+        let map;
+        let markersLayer;
+        let routeLinesLayer;
+        let markersById = {};
+
+        function loadInitialDataset() {
+            const saved = localStorage.getItem(STORAGE_KEY_DATA);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed.stops) && parsed.stops.length > 0) {
+                        rawStops = parsed.stops;
+                        DEPOT = parsed.depot || DEPOT;
+                        dataSourceLabel = parsed.source || 'Uploaded Sheet';
+                        return;
+                    }
+                } catch (e) {
+                    console.warn('Could not load saved dataset', e);
+                }
+            }
+            rawStops = DEFAULT_STOPS.map(s => ({ ...s }));
+        }
+
+        function saveCompletedState() {
+            localStorage.setItem(STORAGE_KEY_DONE, JSON.stringify([...completedSet]));
+        }
+
+        function saveDatasetState() {
+            localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify({
+                depot: DEPOT,
+                stops: rawStops,
+                source: dataSourceLabel
+            }));
+        }
+
+        // =========================================================================
+        // 3. DISTANCE & NEAREST-NEIGHBOR ROUTE OPTIMIZER
+        // =========================================================================
+        function haversineKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function optimizeRouteSequence(stops, depot) {
+            const valid = stops.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng));
+            const invalid = stops.filter(s => !Number.isFinite(s.lat) || !Number.isFinite(s.lng));
+            if (valid.length <= 2) return [...valid, ...invalid];
+
+            // Nearest neighbor starting from depot
+            const unvisited = [...valid];
+            const ordered = [];
+            let currentLat = depot.lat;
+            let currentLng = depot.lng;
+
+            while (unvisited.length > 0) {
+                let bestIdx = 0;
+                let bestDist = Infinity;
+                for (let i = 0; i < unvisited.length; i++) {
+                    const d = haversineKm(currentLat, currentLng, unvisited[i].lat, unvisited[i].lng);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestIdx = i;
+                    }
+                }
+                const next = unvisited.splice(bestIdx, 1)[0];
+                ordered.push(next);
+                currentLat = next.lat;
+                currentLng = next.lng;
+            }
+            return [...ordered, ...invalid];
+        }
+
+        function computeTotalDistanceKm(stops) {
+            let total = 0;
+            let prevLat = DEPOT.lat;
+            let prevLng = DEPOT.lng;
+            for (const s of stops) {
+                if (Number.isFinite(s.lat) && Number.isFinite(s.lng)) {
+                    total += haversineKm(prevLat, prevLng, s.lat, s.lng);
+                    prevLat = s.lat;
+                    prevLng = s.lng;
+                }
+            }
+            total += haversineKm(prevLat, prevLng, DEPOT.lat, DEPOT.lng);
+            return total;
+        }
+
+        function recomputeActiveStops() {
+            const dayFiltered = selectedDay === 'all'
+                ? [...rawStops]
+                : rawStops.filter(s => Number(s.day) === Number(selectedDay));
+
+            let ordered;
+            if (routeMode === 'optimized') {
+                ordered = optimizeRouteSequence(dayFiltered, DEPOT);
+            } else {
+                ordered = dayFiltered.sort((a, b) => {
+                    const dayDiff = (Number(a.day) || 1) - (Number(b.day) || 1);
+                    if (dayDiff !== 0) return dayDiff;
+                    return (Number(a.originalOrder) || 0) - (Number(b.originalOrder) || 0);
+                });
+            }
+
+            activeStops = ordered.map((s, idx) => ({ ...s, seq: idx + 1 }));
+        }
+
+        // =========================================================================
+        // 4. UPLOAD PARSER: SPREADSHEET (XLSX / CSV) & IMAGE (OCR)
+        // =========================================================================
+        function openUploadModal() {
+            document.getElementById('upload-modal').classList.remove('hidden');
+            document.getElementById('upload-modal').classList.add('flex');
+            document.getElementById('upload-status').classList.add('hidden');
+        }
+
+        function closeUploadModal() {
+            document.getElementById('upload-modal').classList.add('hidden');
+            document.getElementById('upload-modal').classList.remove('flex');
+            document.getElementById('file-upload').value = '';
+        }
+
+        function setUploadStatus(text, pct) {
+            const box = document.getElementById('upload-status');
+            box.classList.remove('hidden');
+            document.getElementById('upload-status-text').textContent = text;
+            document.getElementById('upload-progress-bar').style.width = `${pct}%`;
+        }
+
+        async function handleFileUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            try {
+                if (['xlsx', 'xls', 'csv'].includes(ext)) {
+                    setUploadStatus(`Reading spreadsheet "${file.name}"...`, 35);
+                    await parseSpreadsheetFile(file);
+                } else if (file.type.startsWith('image/')) {
+                    setUploadStatus(`Running OCR on image "${file.name}"... (this may take 15-30s)`, 20);
+                    await parseImageFile(file);
+                } else {
+                    showToast('Unsupported file type. Use .xlsx, .xls, .csv, or an image.');
+                    return;
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Error analyzing file. Check console for details.');
+                setUploadStatus('Failed to analyze file. Please check format.', 100);
+            }
+        }
+
+        async function parseSpreadsheetFile(file) {
+            const data = await file.arrayBuffer();
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheetName = workbook.SheetNames[0];
+            const sheet = workbook.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+            // Find header row dynamically
+            let headerIdx = -1;
+            for (let i = 0; i < Math.min(15, rows.length); i++) {
+                const rowStr = rows[i].map(c => String(c).toLowerCase()).join(' ');
+                if ((rowStr.includes('site') || rowStr.includes('ban') || rowStr.includes('order')) && rowStr.includes('address')) {
+                    headerIdx = i;
+                    break;
+                }
+            }
+
+            const header = headerIdx >= 0 ? rows[headerIdx].map(c => String(c).trim().toLowerCase()) : [];
+            const colIdx = (keywords) => header.findIndex(h => keywords.some(k => h.includes(k)));
+
+            const iDay = colIdx(['day']);
+            const iOrder = colIdx(['order', 'seq', '#']);
+            const iSite = colIdx(['site', 'id', 'print effect', 'code']);
+            const iAddr = colIdx(['address', 'location', 'street']);
+            const iLat = colIdx(['lat']);
+            const iLng = colIdx(['lon', 'lng']);
+            const iTime = colIdx(['scheduled', 'time']);
+
+            const parsedStops = [];
+            let currentDay = 1;
+            let newDepot = null;
+
+            for (let r = (headerIdx >= 0 ? headerIdx + 1 : 0); r < rows.length; r++) {
+                const row = rows[r];
+                if (!row || row.every(c => String(c).trim() === '')) continue;
+
+                const orderVal = iOrder >= 0 ? String(row[iOrder]).trim().toUpperCase() : '';
+                const siteVal = iSite >= 0 ? String(row[iSite]).trim() : '';
+                const addrVal = iAddr >= 0 ? String(row[iAddr]).trim() : '';
+                const dayVal = iDay >= 0 ? parseInt(row[iDay], 10) : NaN;
+                if (!isNaN(dayVal)) currentDay = dayVal;
+
+                // Capture Depot row ("START")
+                if (orderVal === 'START' || siteVal.toLowerCase().includes('factory 3a')) {
+                    if (addrVal && !newDepot) {
+                        newDepot = {
+                            id: 'DEPOT',
+                            name: addrVal,
+                            suburb: extractSuburb(addrVal),
+                            lat: parseFloat(row[iLat]) || DEPOT.lat,
+                            lng: parseFloat(row[iLng]) || DEPOT.lng
+                        };
+                    }
+                    continue;
+                }
+
+                if (!siteVal && !addrVal) continue;
+
+                const lat = iLat >= 0 ? parseFloat(row[iLat]) : NaN;
+                const lng = iLng >= 0 ? parseFloat(row[iLng]) : NaN;
+                const sched = iTime >= 0 ? String(row[iTime]).trim() : '';
+
+                parsedStops.push({
+                    id: siteVal || `STOP-${parsedStops.length + 1}`,
+                    address: addrVal || siteVal,
+                    suburb: extractSuburb(addrVal),
+                    lat: Number.isFinite(lat) ? lat : NaN,
+                    lng: Number.isFinite(lng) ? lng : NaN,
+                    day: currentDay,
+                    originalOrder: !isNaN(parseInt(orderVal, 10)) ? parseInt(orderVal, 10) : parsedStops.length + 1,
+                    scheduledAt: sched,
+                    green: false
+                });
+            }
+
+            if (parsedStops.length === 0) {
+                setUploadStatus('No valid stops found. Ensure sheet has Address/Site columns.', 100);
+                return;
+            }
+
+            setUploadStatus(`Loaded ${parsedStops.length} stops across ${new Set(parsedStops.map(s => s.day)).size} day(s)!`, 100);
+            rawStops = parsedStops;
+            if (newDepot) DEPOT = newDepot;
+            dataSourceLabel = file.name;
+            selectedDay = 'all';
+            completedSet.clear();
+            saveCompletedState();
+            saveDatasetState();
+
+            setTimeout(() => {
+                closeUploadModal();
+                refreshEntireApp();
+                showToast(`Imported ${parsedStops.length} stops from ${file.name}`);
+            }, 600);
+        }
+
+        async function parseImageFile(file) {
+            const worker = await Tesseract.createWorker('eng', 1, {
+                logger: m => {
+                    if (m.status === 'recognizing text') {
+                        setUploadStatus(`Scanning image text... ${Math.round(m.progress * 100)}%`, 20 + Math.round(m.progress * 70));
+                    }
+                }
+            });
+
+            const { data: { text } } = await worker.recognize(file);
+            await worker.terminate();
+
+            const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 8);
+            const parsedStops = [];
+            let currentDay = 1;
+
+            // Regex for Site IDs like MAN03969, BAN05548, etc., and lat/lng pairs
+            const idRegex = /\b([A-Z]{3}\d{4,6})\b/;
+            const coordRegex = /(-37\.\d{3,6})[,\s]+(145\.\d{3,6})/;
+
+            for (const line of lines) {
+                const dayMatch = line.match(/^(\d)\s+START/i);
+                if (dayMatch) {
+                    currentDay = parseInt(dayMatch[1], 10);
+                    continue;
+                }
+
+                const idMatch = line.match(idRegex);
+                if (idMatch) {
+                    const siteId = idMatch[1];
+                    const coordMatch = line.match(coordRegex);
+                    const lat = coordMatch ? parseFloat(coordMatch[1]) : NaN;
+                    const lng = coordMatch ? parseFloat(coordMatch[2]) : NaN;
+                    const afterId = line.substring(line.indexOf(siteId) + siteId.length).replace(coordRegex, '').trim();
+
+                    parsedStops.push({
+                        id: siteId,
+                        address: afterId || siteId,
+                        suburb: extractSuburb(afterId),
+                        lat,
+                        lng,
+                        day: currentDay,
+                        originalOrder: parsedStops.length + 1,
+                        green: false
+                    });
+                }
+            }
+
+            if (parsedStops.length === 0) {
+                setUploadStatus('Could not extract stop rows from image. Try uploading the Excel/CSV file for 100% accuracy.', 100);
+                return;
+            }
+
+            rawStops = parsedStops;
+            dataSourceLabel = `OCR: ${file.name}`;
+            selectedDay = 'all';
+            completedSet.clear();
+            saveCompletedState();
+            saveDatasetState();
+
+            setTimeout(() => {
+                closeUploadModal();
+                refreshEntireApp();
+                showToast(`Extracted ${parsedStops.length} stops from image`);
+            }, 600);
+        }
+
+        function restoreDefaultDataset() {
+            localStorage.removeItem(STORAGE_KEY_DATA);
+            rawStops = DEFAULT_STOPS.map(s => ({ ...s }));
+            DEPOT = {
+                id: "DEPOT",
+                name: "Factory 3A / 100 Stations St, Nunawading, 3131",
+                suburb: "Nunawading",
+                lat: -37.8213,
+                lng: 145.1764
+            };
+            dataSourceLabel = 'Built-in Banyule';
+            selectedDay = 'all';
+            closeUploadModal();
+            refreshEntireApp();
+            showToast('Restored built-in Banyule route');
+        }
+
+        function extractSuburb(addr) {
+            if (!addr) return '';
+            const parts = addr.split(',').map(p => p.trim());
+            if (parts.length >= 2) {
+                return parts[parts.length - 2].replace(/\d{4}/g, '').trim();
+            }
+            return '';
+        }
+
+        // =========================================================================
+        // 5. ROUTE MODE & DAY FILTER UI
+        // =========================================================================
+        function setRouteMode(mode) {
+            routeMode = mode;
+            const btnExist = document.getElementById('mode-existing');
+            const btnOpt = document.getElementById('mode-optimized');
+            if (mode === 'existing') {
+                btnExist.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition';
+                btnOpt.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                btnOpt.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-xs transition';
+                btnExist.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+            }
+            refreshEntireApp();
+            showToast(mode === 'optimized' ? 'Switched to Nearest-Neighbor Best Route' : 'Switched to Existing Sheet Order');
+        }
+
+        function setSelectedDay(day) {
+            selectedDay = day;
+            refreshEntireApp();
+        }
+
+        function renderDayPills() {
+            const bar = document.getElementById('day-filter-bar');
+            const uniqueDays = [...new Set(rawStops.map(s => Number(s.day) || 1))].sort((a, b) => a - b);
+
+            let html = `
+                <button onclick="setSelectedDay('all')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                    selectedDay === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }">All Days</button>
+            `;
+
+            uniqueDays.forEach(d => {
+                const c = getDayColor(d);
+                const isActive = Number(selectedDay) === d;
+                html += `
+                    <button onclick="setSelectedDay(${d})" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 border ${
+                        isActive ? `${c.badge} border-transparent shadow-xs` : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    }">
+                        <span class="w-2 h-2 rounded-full" style="background:${isActive ? '#fff' : c.hex}"></span>
+                        <span>Day ${d}</span>
+                    </button>
+                `;
+            });
+            bar.innerHTML = html;
+        }
+
+        // =========================================================================
+        // 6. GOOGLE MAPS ANDROID DEEP LINKING
+        // =========================================================================
+        function getCleanMapsQuery(stop) {
+            if (Number.isFinite(stop.lat) && Number.isFinite(stop.lng)) {
+                return `${stop.lat},${stop.lng}`;
+            }
+            const cleaned = stop.address.replace(/^(W\/S|S\/S|N\/S|E\/S)\s+/i, '');
+            return `${cleaned}, VIC, Australia`;
+        }
+
+        function getSingleStopMapsUrl(stop) {
+            const dest = encodeURIComponent(getCleanMapsQuery(stop));
+            return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
+        }
+
+        function renderBatchButtons() {
+            const container = document.getElementById('batch-buttons');
+            const batchSize = 9;
+            const totalBatches = Math.ceil(activeStops.length / batchSize);
+            if (totalBatches === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            let html = '';
+            for (let i = 0; i < Math.min(totalBatches, 8); i++) {
+                const startNum = i * batchSize + 1;
+                const endNum = Math.min((i + 1) * batchSize, activeStops.length);
+                html += `
+                    <button onclick="launchGoogleMapsBatch(${i})" class="bg-white hover:bg-blue-600 hover:text-white text-blue-700 border border-blue-200 font-semibold text-xs py-1.5 px-2.5 rounded-lg shadow-xs transition flex items-center justify-center gap-1">
+                        <span>Leg ${i + 1} (#${startNum}–#${endNum})</span>
+                    </button>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        function launchGoogleMapsBatch(batchIndex) {
+            const batchSize = 9;
+            const startIdx = batchIndex * batchSize;
+            const chunk = activeStops.slice(startIdx, startIdx + batchSize);
+            if (chunk.length === 0) return;
+
+            const originStr = batchIndex === 0
+                ? encodeURIComponent(DEPOT.name + ", VIC, Australia")
+                : encodeURIComponent(getCleanMapsQuery(activeStops[startIdx - 1]));
+
+            const destStr = encodeURIComponent(getCleanMapsQuery(chunk[chunk.length - 1]));
+            const waypointsList = chunk.slice(0, -1).map(s => getCleanMapsQuery(s));
+            const waypointsParam = waypointsList.length > 0
+                ? `&waypoints=${encodeURIComponent(waypointsList.join('|'))}`
+                : '';
+
+            const url = `https://www.google.com/maps/dir/?api=1&origin=${originStr}&destination=${destStr}${waypointsParam}&travelmode=driving`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+            showToast(`Opened Leg ${batchIndex + 1} in Google Maps`);
+        }
+
+        function openNextPendingStop() {
+            const nextStop = activeStops.find(s => !completedSet.has(s.id));
+            if (!nextStop) {
+                showToast("All stops in this view are completed!");
+                return;
+            }
+            window.open(getSingleStopMapsUrl(nextStop), '_blank', 'noopener,noreferrer');
+            focusStopOnMap(nextStop.id);
+        }
+
+        // =========================================================================
+        // 7. INTERACTIVE LEAFLET MAP DIAGRAM
+        // =========================================================================
+        function initMap() {
+            map = L.map('map', { zoomControl: true, scrollWheelZoom: true }).setView([-37.76, 145.10], 12);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap &copy; CARTO',
+                subdomains: 'abcd',
+                maxZoom: 19
+            }).addTo(map);
+
+            routeLinesLayer = L.layerGroup().addTo(map);
+            markersLayer = L.layerGroup().addTo(map);
+        }
+
+        function renderMap() {
+            if (!map) return;
+            routeLinesLayer.clearLayers();
+            markersLayer.clearLayers();
+            markersById = {};
+
+            // Depot Marker
+            const depotIcon = L.divIcon({
+                className: '',
+                html: `<div class="custom-pin bg-slate-900 w-8 h-8 text-xs ring-4 ring-slate-900/20">HQ</div>`,
+                iconSize: [32, 32],
+                iconAnchor: [16, 16]
+            });
+            L.marker([DEPOT.lat, DEPOT.lng], { icon: depotIcon })
+                .bindPopup(`<div class="p-1"><span class="text-[10px] font-bold uppercase text-slate-400">Depot</span><h4 class="font-bold text-xs mt-0.5">${DEPOT.name}</h4></div>`)
+                .addTo(markersLayer);
+
+            // Group stops with valid coordinates for polylines
+            const validStops = activeStops.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng));
+            if (validStops.length > 0) {
+                if (routeMode === 'optimized' || selectedDay !== 'all') {
+                    const lineColor = selectedDay === 'all' ? '#2563eb' : getDayColor(selectedDay).hex;
+                    const coords = [[DEPOT.lat, DEPOT.lng], ...validStops.map(s => [s.lat, s.lng]), [DEPOT.lat, DEPOT.lng]];
+                    L.polyline(coords, { color: lineColor, weight: 3.5, opacity: 0.78, dashArray: '8, 6' }).addTo(routeLinesLayer);
+                } else {
+                    // Draw separate color-coded polylines per Day in Existing mode
+                    const days = [...new Set(validStops.map(s => Number(s.day) || 1))];
+                    days.forEach(d => {
+                        const dStops = validStops.filter(s => (Number(s.day) || 1) === d);
+                        if (dStops.length > 0) {
+                            const coords = [[DEPOT.lat, DEPOT.lng], ...dStops.map(s => [s.lat, s.lng])];
+                            L.polyline(coords, { color: getDayColor(d).hex, weight: 3.5, opacity: 0.8 }).addTo(routeLinesLayer);
+                        }
+                    });
+                }
+            }
+
+            // Stop Markers
+            validStops.forEach(stop => {
+                const isDone = completedSet.has(stop.id);
+                const dayColor = getDayColor(stop.day);
+                const bgStyle = isDone ? '#64748b' : dayColor.hex;
+
+                const icon = L.divIcon({
+                    className: '',
+                    html: `<div class="custom-pin w-6 h-6" style="background:${bgStyle}; opacity:${isDone ? 0.65 : 1}">${stop.seq}</div>`,
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+
+                const marker = L.marker([stop.lat, stop.lng], { icon })
+                    .bindPopup(() => createPopupHTML(stop))
+                    .addTo(markersLayer);
+
+                markersById[stop.id] = marker;
+            });
+
+            // Fit bounds
+            const allPoints = [[DEPOT.lat, DEPOT.lng], ...validStops.map(s => [s.lat, s.lng])];
+            if (allPoints.length > 1) {
+                map.fitBounds(L.latLngBounds(allPoints).pad(0.08));
+            }
+        }
+
+        function createPopupHTML(stop) {
+            const isDone = completedSet.has(stop.id);
+            const c = getDayColor(stop.day);
+            return `
+                <div class="min-w-[215px] p-0.5 font-sans">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${c.badge}">
+                            Day ${stop.day} • #${stop.seq}
+                        </span>
+                        <span class="text-[11px] font-bold text-slate-700">${stop.id}</span>
+                    </div>
+                    <p class="text-xs font-medium text-slate-700 leading-snug mb-1.5">${stop.address}</p>
+                    ${stop.scheduledAt ? `<p class="text-[10px] text-slate-500 mb-2">Scheduled: <b>${stop.scheduledAt}</b></p>` : ''}
+                    <div class="flex items-center gap-1.5">
+                        <a href="${getSingleStopMapsUrl(stop)}" target="_blank" rel="noopener noreferrer"
+                           class="flex-1 inline-flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold py-1.5 px-2 rounded-lg transition">
+                           Navigate
+                        </a>
+                        <button onclick="toggleStopComplete('${stop.id}')"
+                           class="flex-1 inline-flex items-center justify-center ${isDone ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'} text-[11px] font-semibold py-1.5 px-2 rounded-lg transition">
+                           ${isDone ? 'Undo' : 'Mark Done'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function focusStopOnMap(stopId) {
+            const stop = activeStops.find(s => s.id === stopId);
+            const marker = markersById[stopId];
+            if (stop && marker && map) {
+                map.setView([stop.lat, stop.lng], 15, { animate: true });
+                marker.openPopup();
+            } else {
+                showToast('No GPS coordinates available for this stop');
+            }
+        }
+
+        // =========================================================================
+        // 8. TASK TRACKER RENDERING & STATS
+        // =========================================================================
+        function toggleStopComplete(stopId) {
+            if (completedSet.has(stopId)) {
+                completedSet.delete(stopId);
+                showToast(`Unmarked ${stopId}`);
+            } else {
+                completedSet.add(stopId);
+                showToast(`Completed ${stopId}`);
+            }
+            saveCompletedState();
+            renderMap();
+            renderList();
+            updateProgressUI();
+        }
+
+        function updateProgressUI() {
+            const total = activeStops.length || 1;
+            const done = activeStops.filter(s => completedSet.has(s.id)).length;
+            const pct = Math.round((done / total) * 100);
+
+            document.getElementById('progress-label').textContent = `${done} of ${activeStops.length} Stops Completed (${pct}%)`;
+            document.getElementById('remaining-label').textContent = `${activeStops.length - done} Remaining`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            document.getElementById('header-badge').textContent = `${rawStops.length} Stops + Depot`;
+            document.getElementById('header-depot').textContent = `Start: ${DEPOT.name}`;
+            document.getElementById('stat-stops').textContent = activeStops.length;
+            document.getElementById('stat-distance').textContent = `${computeTotalDistanceKm(activeStops).toFixed(1)} km`;
+            document.getElementById('stat-mode').textContent = routeMode === 'optimized' ? 'Optimized Loop' : 'Sheet Order';
+            document.getElementById('stat-source').textContent = dataSourceLabel;
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-900', 'text-white');
+                if (btn.id === 'filter-highlighted') {
+                    btn.classList.add('bg-lime-50', 'text-lime-800');
+                } else {
+                    btn.classList.add('bg-white', 'text-slate-600');
+                }
+            });
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-white', 'text-slate-600', 'bg-lime-50', 'text-lime-800');
+                activeBtn.classList.add('bg-slate-900', 'text-white');
+            }
+            renderList();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            searchQuery = '';
+            document.getElementById('clear-search').classList.add('hidden');
+            renderList();
+        }
+
+        function renderList() {
+            const container = document.getElementById('stop-list');
+            const query = searchQuery.toLowerCase().trim();
+
+            const filtered = activeStops.filter(stop => {
+                const isDone = completedSet.has(stop.id);
+                if (currentFilter === 'pending' && isDone) return false;
+                if (currentFilter === 'completed' && !isDone) return false;
+                if (currentFilter === 'highlighted' && !stop.green) return false;
+                if (query) {
+                    return stop.id.toLowerCase().includes(query) ||
+                           stop.address.toLowerCase().includes(query) ||
+                           (stop.suburb || '').toLowerCase().includes(query) ||
+                           `day ${stop.day}`.includes(query);
+                }
+                return true;
+            });
+
+            document.getElementById('visible-count').textContent = `Showing ${filtered.length} of ${activeStops.length}`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 px-4 text-sm text-slate-500">No matching stops found.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(stop => {
+                const isDone = completedSet.has(stop.id);
+                const c = getDayColor(stop.day);
+                const cardBg = isDone ? 'bg-slate-50 border-slate-200' : (stop.green ? 'bg-lime-50/50 border-lime-200' : 'bg-white border-slate-150 hover:border-slate-300');
+
+                return `
+                    <div class="group flex items-start gap-3 p-3 rounded-xl border ${cardBg} transition">
+                        <button onclick="toggleStopComplete('${stop.id}')" class="mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border transition ${
+                            isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 hover:border-emerald-500 text-transparent'
+                        }">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                        </button>
+                        <div class="flex-1 min-w-0 cursor-pointer" onclick="focusStopOnMap('${stop.id}')">
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${c.badge}">D${stop.day}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold ${isDone ? 'bg-slate-200 text-slate-600' : 'bg-slate-900 text-white'}">#${stop.seq}</span>
+                                <span class="text-xs font-bold text-slate-800">${stop.id}</span>
+                                ${stop.scheduledAt ? `<span class="text-[10px] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">${stop.scheduledAt}</span>` : ''}
+                            </div>
+                            <p class="text-xs leading-relaxed ${isDone ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${stop.address}</p>
+                        </div>
+                        <a href="${getSingleStopMapsUrl(stop)}" target="_blank" rel="noopener noreferrer"
+                           class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0">
+                            <span>Maps</span>
+                        </a>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function refreshEntireApp() {
+            recomputeActiveStops();
+            renderDayPills();
+            renderBatchButtons();
+            renderMap();
+            renderList();
+            updateProgressUI();
+        }
+
+        // =========================================================================
+        // 9. MODAL & TOAST UTILITIES
+        // =========================================================================
+        function resetProgressModal() {
+            document.getElementById('modal-overlay').classList.remove('hidden');
+            document.getElementById('modal-overlay').classList.add('flex');
+        }
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+            document.getElementById('modal-overlay').classList.remove('flex');
+        }
+        function confirmReset() {
+            completedSet.clear();
+            saveCompletedState();
+            refreshEntireApp();
+            closeModal();
+            showToast('Progress reset to 0%');
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2600);
+        }
+
+        // =========================================================================
+        // 10. INITIALIZATION
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadInitialDataset();
+            initMap();
+            refreshEntireApp();
+
+            const searchInput = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search');
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                clearBtn.classList.toggle('hidden', searchQuery.length === 0);
+                renderList();
+            });
+        });
+    </script>
+</body>
+</html>
