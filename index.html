@@ -71,7 +71,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-lg sm:text-xl font-bold tracking-tight">Print Effect Route Optimizer</h1>
                             <span id="header-badge" class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-emerald-400 border border-slate-700">
-                                37 Stops + Depot
+                                116 Stops + Depot
                             </span>
                         </div>
                         <p id="header-depot" class="text-xs text-slate-400 truncate max-w-md">
@@ -99,8 +99,8 @@
             <!-- Progress Bar -->
             <div class="mt-3">
                 <div class="flex justify-between text-xs font-medium text-slate-300 mb-1">
-                    <span id="progress-label">0 of 37 Stops Completed (0%)</span>
-                    <span id="remaining-label" class="text-emerald-400">37 Remaining</span>
+                    <span id="progress-label">0 of 116 Stops Completed (0%)</span>
+                    <span id="remaining-label" class="text-emerald-400">116 Remaining</span>
                 </div>
                 <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
                     <div id="progress-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
@@ -172,7 +172,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                         <span class="text-slate-500 block">Total Stops</span>
-                        <span id="stat-stops" class="font-bold text-slate-900 text-sm">37</span>
+                        <span id="stat-stops" class="font-bold text-slate-900 text-sm">116</span>
                     </div>
                     <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                         <span class="text-slate-500 block">Est. Distance</span>
@@ -184,7 +184,7 @@
                     </div>
                     <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                         <span class="text-slate-500 block">Data Source</span>
-                        <span id="stat-source" class="font-bold text-slate-800 text-sm truncate">Built-in Banyule</span>
+                        <span id="stat-source" class="font-bold text-slate-800 text-sm truncate">Manningham 3-Day Base</span>
                     </div>
                 </div>
             </div>
@@ -199,7 +199,7 @@
                         <i data-lucide="list-checks" class="w-4 h-4 text-emerald-600"></i>
                         <span>Stop Sequence & Task Tracker</span>
                     </h2>
-                    <span id="visible-count" class="text-xs font-medium text-slate-500">Showing 37 stops</span>
+                    <span id="visible-count" class="text-xs font-medium text-slate-500">Showing 116 stops</span>
                 </div>
 
                 <!-- Search Input -->
@@ -342,52 +342,136 @@
             lng: 145.1764
         };
 
+        // Base dataset extracted directly from the uploaded 3-day spreadsheet (116 stops)
         const DEFAULT_STOPS = [
-            { id: "BAN00696", address: "S/S Lower Heidelberg Road after The Boulevard, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7728, lng: 145.0485, green: false, day: 1, originalOrder: 1 },
-            { id: "BAN16851", address: "E/S Heidelberg Road before The Boulevard, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7712, lng: 145.0462, green: false, day: 1, originalOrder: 2 },
-            { id: "BAN22574", address: "W/S Heidelberg Road before Latham Street, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7685, lng: 145.0478, green: false, day: 1, originalOrder: 3 },
-            { id: "BAN00697", address: "S/S Lower Heidelberg Road after Wamba Road, Ivanhoe East, 3079", suburb: "Ivanhoe East", lat: -37.7705, lng: 145.0558, green: false, day: 1, originalOrder: 4 },
-            { id: "BAN00699", address: "S/S Lower Heidelberg Road before Carmichael Street, Ivanhoe East, 3079", suburb: "Ivanhoe East", lat: -37.7675, lng: 145.0615, green: true, day: 1, originalOrder: 5 },
-            { id: "BAN05548", address: "W/S Lower Heidelberg Road before Yarra Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7588, lng: 145.0695, green: true, day: 1, originalOrder: 6 },
-            { id: "BAN05549", address: "S/S Burgundy Street after Cape Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7565, lng: 145.0672, green: false, day: 1, originalOrder: 7 },
-            { id: "BAN00039", address: "N/S Burgundy Street before Martin Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7554, lng: 145.0638, green: true, day: 1, originalOrder: 8 },
-            { id: "BAN00098", address: "S/S Burgundy Street before Upper Heidelberg Road, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7548, lng: 145.0608, green: false, day: 1, originalOrder: 9 },
-            { id: "BAN00040", address: "N/S Burgundy Street before Stradbroke Street, Heidelberg, 3084", suburb: "Heidelberg", lat: -37.7540, lng: 145.0575, green: true, day: 1, originalOrder: 10 },
-            { id: "BAN00693", address: "E/S Oriel Road before Ford Street, Ivanhoe, 3079", suburb: "Ivanhoe", lat: -37.7595, lng: 145.0435, green: false, day: 1, originalOrder: 11 },
-            { id: "BAN00310", address: "W/S Oriel Road Opposite Perkins Street, Bellfield, 3081", suburb: "Bellfield", lat: -37.7512, lng: 145.0428, green: false, day: 1, originalOrder: 12 },
-            { id: "BAN10048", address: "S/S Bell Street after Skeffington Street, Bellfield, 3081", suburb: "Bellfield", lat: -37.7445, lng: 145.0398, green: false, day: 2, originalOrder: 1 },
-            { id: "BAN10049", address: "S/S Bell Street after Oriel Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7449, lng: 145.0436, green: false, day: 2, originalOrder: 2 },
-            { id: "BAN10965", address: "N/S Bell Street after Liberty Parade, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7453, lng: 145.0472, green: false, day: 2, originalOrder: 3 },
-            { id: "BAN10051", address: "S/S Bell Street after Waterdale Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7458, lng: 145.0505, green: false, day: 2, originalOrder: 4 },
-            { id: "BAN01491", address: "N/S Southern Road after Oriel Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7385, lng: 145.0442, green: true, day: 2, originalOrder: 5 },
-            { id: "BAN00496", address: "S/S Southern Road before Oriel Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7388, lng: 145.0425, green: true, day: 2, originalOrder: 6 },
-            { id: "BAN00073", address: "S/S Southern Road after Waiora Road, Heidelberg Heights, 3081", suburb: "Heidelberg Heights", lat: -37.7393, lng: 145.0485, green: false, day: 2, originalOrder: 7 },
-            { id: "BAN00069", address: "N/S Southern Road after Lawson Parade, Heidelberg Heights, 3081", suburb: "Heidelberg Heights", lat: -37.7397, lng: 145.0528, green: false, day: 2, originalOrder: 8 },
-            { id: "BAN00108", address: "E/S Waterdale Road after Crecy Court, Heidelberg Heights, 3081", suburb: "Heidelberg Heights", lat: -37.7355, lng: 145.0518, green: false, day: 2, originalOrder: 9 },
-            { id: "BAN00763", address: "S/S Dougharty Road after Waterdale Road, Heidelberg West, 3081", suburb: "Heidelberg West", lat: -37.7312, lng: 145.0522, green: true, day: 2, originalOrder: 10 },
-            { id: "BAN02695", address: "N/S Grimshaw Street after Plenty Road, Bundoora, 3083", suburb: "Bundoora", lat: -37.7012, lng: 145.0605, green: false, day: 2, originalOrder: 11 },
-            { id: "BAN02699", address: "N/S Grimshaw Street after Warrawee Drive, Bundoora, 3083", suburb: "Bundoora", lat: -37.7024, lng: 145.0755, green: true, day: 2, originalOrder: 12 },
-            { id: "BAN11017", address: "W/S Greensborough Hwy after Fairlie Avenue, Macleod, 3085", suburb: "Macleod", lat: -37.7175, lng: 145.0835, green: false, day: 3, originalOrder: 1 },
-            { id: "BAN04810", address: "W/S Para Road after Flintoff Street, Greensborough, 3088", suburb: "Greensborough", lat: -37.7042, lng: 145.1038, green: false, day: 3, originalOrder: 2 },
-            { id: "BAN20760", address: "E/S Diamond Creek Road after Greenhill Road, Greensborough, 3088", suburb: "Greensborough", lat: -37.6945, lng: 145.1112, green: false, day: 3, originalOrder: 3 },
-            { id: "BAN00542", address: "S/S Karingal Drive before Leach Drive, Greensborough, 3088", suburb: "Greensborough", lat: -37.6928, lng: 145.1225, green: false, day: 3, originalOrder: 4 },
-            { id: "BAN21422", address: "E/S St Helena Road opp Anthony Beale Reserve, St Helena, 3088", suburb: "St Helena", lat: -37.6952, lng: 145.1348, green: false, day: 3, originalOrder: 5 },
-            { id: "BAN01745", address: "N/S St Helena Road before Wallowa Road, Eltham North, 3095", suburb: "Eltham North", lat: -37.6988, lng: 145.1455, green: false, day: 3, originalOrder: 6 },
-            { id: "BAN10937", address: "W/S Sherbourne Road after Bridge Road, Eltham, 3095", suburb: "Eltham", lat: -37.7145, lng: 145.1385, green: false, day: 3, originalOrder: 7 },
-            { id: "BAN10942", address: "S/S Sherbourne Road before Hughes Street, Montmorency, 3094", suburb: "Montmorency", lat: -37.7158, lng: 145.1255, green: false, day: 3, originalOrder: 8 },
-            { id: "BAN00726", address: "W/S Para Road after Rattray Road, Montmorency, 3094", suburb: "Montmorency", lat: -37.7165, lng: 145.1128, green: false, day: 3, originalOrder: 9 },
-            { id: "BAN04812", address: "E/S Para Road before Rattray Road, Montmorency, 3094", suburb: "Montmorency", lat: -37.7172, lng: 145.1135, green: false, day: 3, originalOrder: 10 },
-            { id: "BAN10929", address: "S/S Main Road before Old Eltham Road, Lower Plenty, 3093", suburb: "Lower Plenty", lat: -37.7375, lng: 145.1142, green: false, day: 3, originalOrder: 11 },
-            { id: "BAN01719", address: "N/S Lower Plenty Road before Yallambie Road, Viewbank, 3085", suburb: "Viewbank", lat: -37.7382, lng: 145.0985, green: false, day: 3, originalOrder: 12 },
-            { id: "BAN08513", address: "N/S Lower Plenty Road after Crew Street, Viewbank, 3085", suburb: "Viewbank", lat: -37.7395, lng: 145.0912, green: false, day: 3, originalOrder: 13 },
-            { id: "BAN10983", address: "N/S Lower Plenty Road before Drysdale Street, Yallambie, 3085", suburb: "Yallambie", lat: -37.7412, lng: 145.0838, green: false, day: 3, originalOrder: 14 }
+            // ==================== DAY 1 (GREEN) - 40 STOPS ====================
+            { id: "MAN03969", address: "Mitcham Rd near Park Rd, Donvale, 3111", suburb: "Donvale", lat: -37.80321, lng: 145.15845, scheduledAt: "9:04 AM", green: false, day: 1, originalOrder: 1 },
+            { id: "MAN03972", address: "Mitcham Rd near Mulsanne Way, Donvale, 3111", suburb: "Donvale", lat: -37.79791, lng: 145.18066, scheduledAt: "9:13 AM", green: false, day: 1, originalOrder: 2 },
+            { id: "MAN04362", address: "Blackburn Rd near Canopus Dr, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.78102, lng: 145.16358, scheduledAt: "9:25 AM", green: false, day: 1, originalOrder: 3 },
+            { id: "MAN05196", address: "Anderson Creek Rd near Blackburn Rd, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77732, lng: 145.16492, scheduledAt: "9:34 AM", green: false, day: 1, originalOrder: 4 },
+            { id: "MAN05197", address: "Anderson Creek Rd near Halcyon Ct, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77467, lng: 145.16635, scheduledAt: "9:43 AM", green: false, day: 1, originalOrder: 5 },
+            { id: "MAN05198", address: "Anderson Creek Rd near Landscape Dr, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77326, lng: 145.16955, scheduledAt: "9:51 AM", green: false, day: 1, originalOrder: 6 },
+            { id: "MAN05199", address: "Anderson Creek Rd near Serpells Rd, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77083, lng: 145.17059, scheduledAt: "9:59 AM", green: false, day: 1, originalOrder: 7 },
+            { id: "MAN05200", address: "Anderson Creek Rd near Devlaw Dr, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.76797, lng: 145.17152, scheduledAt: "10:07 AM", green: false, day: 1, originalOrder: 8 },
+            { id: "MAN04390", address: "Andersons Creek Rd near Larnoo Dr, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.75857, lng: 145.17385, scheduledAt: "10:15 AM", green: false, day: 1, originalOrder: 9 },
+            { id: "MAN04026", address: "Heidelberg-Warrandyte Rd near Doncaster baseball club, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.75175, lng: 145.17518, scheduledAt: "10:24 AM", green: false, day: 1, originalOrder: 10 },
+            { id: "MAN00002", address: "Warrandyte Rd near Blackburn Rd, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.75088, lng: 145.16946, scheduledAt: "10:32 AM", green: false, day: 1, originalOrder: 11 },
+            { id: "MAN05523", address: "Heidelberg-Warrandyte Rd near Hadley Ct, Templestowe, 3106", suburb: "Templestowe", lat: -37.75263, lng: 145.15878, scheduledAt: "10:41 AM", green: false, day: 1, originalOrder: 12 },
+            { id: "MAN05524", address: "Newmans Rd near Heidelberg-Warrandyte Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.75261, lng: 145.15205, scheduledAt: "10:50 AM", green: false, day: 1, originalOrder: 13 },
+            { id: "MAN05526", address: "Warrandyte Rd near Church Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.75352, lng: 145.14316, scheduledAt: "10:58 AM", green: false, day: 1, originalOrder: 14 },
+            { id: "MAN05529", address: "Porter St near Williamsons Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.75252, lng: 145.13396, scheduledAt: "11:07 AM", green: false, day: 1, originalOrder: 15 },
+            { id: "MAN05517", address: "Anderson Creek St near Atkinson St, Templestowe, 3106", suburb: "Templestowe", lat: -37.75511, lng: 145.13069, scheduledAt: "11:15 AM", green: false, day: 1, originalOrder: 16 },
+            { id: "MAN05531", address: "James St near Milne St, Templestowe, 3106", suburb: "Templestowe", lat: -37.75678, lng: 145.12816, scheduledAt: "11:23 AM", green: false, day: 1, originalOrder: 17 },
+            { id: "MAN05530", address: "James St near McLachlan St, Templestowe, 3106", suburb: "Templestowe", lat: -37.75647, lng: 145.12575, scheduledAt: "11:31 AM", green: false, day: 1, originalOrder: 18 },
+            { id: "MAN05532", address: "Swilk St near Parker St, Templestowe, 3106", suburb: "Templestowe", lat: -37.75701, lng: 145.12343, scheduledAt: "11:39 AM", green: false, day: 1, originalOrder: 19 },
+            { id: "MAN05533", address: "Parker St near High St, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.7569, lng: 145.12, scheduledAt: "11:47 AM", green: false, day: 1, originalOrder: 20 },
+            { id: "MAN05534", address: "Parker St near Omar St, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.75651, lng: 145.11656, scheduledAt: "11:55 AM", green: false, day: 1, originalOrder: 21 },
+            { id: "MAN05535", address: "Thompsons Rd near Foote St, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.75863, lng: 145.11304, scheduledAt: "12:03 PM", green: false, day: 1, originalOrder: 22 },
+            { id: "MAN05536", address: "Thompsons Rd near Waratah Dr, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.7607, lng: 145.11214, scheduledAt: "12:11 PM", green: false, day: 1, originalOrder: 23 },
+            { id: "MAN05612", address: "Thompsons Rd near Valerie St, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.76316, lng: 145.11045, scheduledAt: "12:19 PM", green: false, day: 1, originalOrder: 24 },
+            { id: "MAN05613", address: "Thompsons Rd near Birchwood Ave, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.76151, lng: 145.11144, scheduledAt: "12:27 PM", green: false, day: 1, originalOrder: 25 },
+            { id: "MAN06395", address: "Templestowe Rd before Aintree Rd, Templestowe, 3107", suburb: "Templestowe", lat: -37.7565499, lng: 145.1097908, scheduledAt: "12:36 PM", green: false, day: 1, originalOrder: 26 },
+            { id: "MAN21032", address: "High St near Foote St, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.75811, lng: 145.11833, scheduledAt: "12:44 PM", green: false, day: 1, originalOrder: 27 },
+            { id: "MAN05559", address: "High St near Delfield Dr, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.76496, lng: 145.11947, scheduledAt: "12:53 PM", green: false, day: 1, originalOrder: 28 },
+            { id: "MAN05591", address: "High St near Lynnwood Pde, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.7686, lng: 145.11802, scheduledAt: "1:01 PM", green: false, day: 1, originalOrder: 29 },
+            { id: "MAN05592", address: "High St near Fyfe Dr, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.77102, lng: 145.11637, scheduledAt: "1:09 PM", green: false, day: 1, originalOrder: 30 },
+            { id: "MAN05593", address: "High St near Manningham Rd, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.77341, lng: 145.11469, scheduledAt: "1:17 PM", green: false, day: 1, originalOrder: 31 },
+            { id: "MAN01033", address: "Manningham Rd near High St, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.77455, lng: 145.11372, scheduledAt: "1:25 PM", green: false, day: 1, originalOrder: 32 },
+            { id: "MAN00145", address: "Manningham Rd near Somerville St, Doncaster, 3108", suburb: "Doncaster", lat: -37.77595, lng: 145.11765, scheduledAt: "1:33 PM", green: false, day: 1, originalOrder: 33 },
+            { id: "MAN03990", address: "Doncaster Rd near Tram Rd/619 Doncaster Rd, Doncaster, 3108", suburb: "Doncaster", lat: -37.78717, lng: 145.12583, scheduledAt: "1:43 PM", green: false, day: 1, originalOrder: 34 },
+            { id: "MAN04663", address: "Tram Rd near Hanke Rd/69 Tram Rd, Doncaster, 3108", suburb: "Doncaster", lat: -37.79104, lng: 145.12556, scheduledAt: "1:51 PM", green: false, day: 1, originalOrder: 35 },
+            { id: "MAN04665", address: "Tram Rd near Hanke Rd/57 Tram Rd, Doncaster, 3108", suburb: "Doncaster", lat: -37.79188, lng: 145.12556, scheduledAt: "1:59 PM", green: false, day: 1, originalOrder: 36 },
+            { id: "MAN04664", address: "Tram Rd near Frank St, Doncaster, 3108", suburb: "Doncaster", lat: -37.79364, lng: 145.12605, scheduledAt: "2:07 PM", green: false, day: 1, originalOrder: 37 },
+            { id: "MAN04665B", address: "Tram Rd near Eastern Freeway, Doncaster, 3108", suburb: "Doncaster", lat: -37.79672, lng: 145.1268, scheduledAt: "2:15 PM", green: false, day: 1, originalOrder: 38 },
+            { id: "MAN04374", address: "Blackburn Rd near St Clems Rd, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.79897, lng: 145.16016, scheduledAt: "2:26 PM", green: false, day: 1, originalOrder: 39 },
+            { id: "MAN04007", address: "Blackburn Rd near Eastern Fwy, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.79897, lng: 145.16002, scheduledAt: "2:33 PM", green: false, day: 1, originalOrder: 40 },
+
+            // ==================== DAY 2 (BLUE) - 38 STOPS ====================
+            { id: "MAN20190", address: "Mitcham Rd near Springvale Rd, Donvale, 3111", suburb: "Donvale", lat: -37.79755, lng: 145.17984, scheduledAt: "9:04 AM", green: false, day: 2, originalOrder: 1 },
+            { id: "MAN04016", address: "Blackburn Rd near Andersons Creek Rd (Stop ID: 4016), DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77665, lng: 145.16412, scheduledAt: "9:16 AM", green: false, day: 2, originalOrder: 2 },
+            { id: "MAN05182", address: "King St near Wyena Way, Templestowe, 3106", suburb: "Templestowe", lat: -37.77461, lng: 145.15885, scheduledAt: "9:25 AM", green: false, day: 2, originalOrder: 3 },
+            { id: "MAN05178", address: "King St near Victoria St, Templestowe, 3106", suburb: "Templestowe", lat: -37.7732, lng: 145.14732, scheduledAt: "9:34 AM", green: false, day: 2, originalOrder: 4 },
+            { id: "MAN05841", address: "Victoria St near Woodlea St, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77444, lng: 145.146, scheduledAt: "9:42 AM", green: false, day: 2, originalOrder: 5 },
+            { id: "MAN05840", address: "Victoria St near Owens St, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77605, lng: 145.14565, scheduledAt: "9:50 AM", green: false, day: 2, originalOrder: 6 },
+            { id: "MAN05839", address: "Victoria St near George St, Doncaster, 3108", suburb: "Doncaster", lat: -37.77998, lng: 145.1449, scheduledAt: "9:58 AM", green: false, day: 2, originalOrder: 7 },
+            { id: "MAN03856", address: "Victoria St near Domain Dr, Doncaster, 3108", suburb: "Doncaster", lat: -37.78317, lng: 145.14425, scheduledAt: "10:06 AM", green: false, day: 2, originalOrder: 8 },
+            { id: "MAN04352", address: "Doncaster Rd near Jackson Ct, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.78771, lng: 145.14961, scheduledAt: "10:15 AM", green: false, day: 2, originalOrder: 9 },
+            { id: "MAN04353", address: "Doncaster Rd near Wetherby Rd, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.78722, lng: 145.14465, scheduledAt: "10:23 AM", green: false, day: 2, originalOrder: 10 },
+            { id: "MAN04279", address: "Wetherby Rd near Doncaster Rd, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.78769, lng: 145.14366, scheduledAt: "10:31 AM", green: false, day: 2, originalOrder: 11 },
+            { id: "MAN04280", address: "Wetherby Rd near Rosa St, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.79029, lng: 145.14325, scheduledAt: "10:39 AM", green: false, day: 2, originalOrder: 12 },
+            { id: "MAN04281", address: "Wetherby Rd near Renshaw St, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.79361, lng: 145.1427, scheduledAt: "10:47 AM", green: false, day: 2, originalOrder: 13 },
+            { id: "MAN00001", address: "Church Rd near Doncaster Secondary College, Doncaster, 3108", suburb: "Doncaster", lat: -37.78407, lng: 145.13829, scheduledAt: "10:57 AM", green: false, day: 2, originalOrder: 14 },
+            { id: "MAN04356", address: "Doncaster Rd near Whittens Lane, Doncaster, 3108", suburb: "Doncaster", lat: -37.78738, lng: 145.13221, scheduledAt: "11:06 AM", green: false, day: 2, originalOrder: 15 },
+            { id: "MAN04359", address: "Doncaster Rd near Tram Rd/630 Doncaster Rd, Doncaster, 3108", suburb: "Doncaster", lat: -37.78743, lng: 145.12592, scheduledAt: "11:15 AM", green: false, day: 2, originalOrder: 16 },
+            { id: "MAN04360", address: "Doncaster Rd near Carawatha Rd, Doncaster, 3108", suburb: "Doncaster", lat: -37.78795, lng: 145.11662, scheduledAt: "11:23 AM", green: false, day: 2, originalOrder: 17 },
+            { id: "MAN05595", address: "High St near Doncaster Rd, Doncaster, 3108", suburb: "Doncaster", lat: -37.78715, lng: 145.10526, scheduledAt: "11:33 AM", green: false, day: 2, originalOrder: 18 },
+            { id: "MAN05596", address: "High St near Winters Way, Doncaster, 3108", suburb: "Doncaster", lat: -37.77937, lng: 145.11321, scheduledAt: "11:42 AM", green: false, day: 2, originalOrder: 19 },
+            { id: "MAN05597", address: "High St near Greenwood St, Doncaster, 3108", suburb: "Doncaster", lat: -37.7816, lng: 145.11065, scheduledAt: "11:50 AM", green: false, day: 2, originalOrder: 20 },
+            { id: "MAN05594", address: "High St near Marianne Way, Doncaster, 3108", suburb: "Doncaster", lat: -37.7766, lng: 145.11378, scheduledAt: "11:59 AM", green: false, day: 2, originalOrder: 21 },
+            { id: "MAN02902", address: "Manningham Rd near Ayr St, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.77255, lng: 145.10509, scheduledAt: "12:08 PM", green: false, day: 2, originalOrder: 22 },
+            { id: "MAN05539", address: "Thompsons Rd near Killarney Rd, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.76769, lng: 145.10413, scheduledAt: "12:17 PM", green: false, day: 2, originalOrder: 23 },
+            { id: "MAN01148", address: "Thompsons Rd near Kenneth St, Bulleen, 3105", suburb: "Bulleen", lat: -37.77363, lng: 145.09514, scheduledAt: "12:26 PM", green: false, day: 2, originalOrder: 24 },
+            { id: "MAN05541", address: "Manningham Rd near Thompsons Rd (Stop ID: 5541), Doncaster, 3108", suburb: "Doncaster", lat: -37.76973, lng: 145.09652, scheduledAt: "12:35 PM", green: false, day: 2, originalOrder: 25 },
+            { id: "MAN05604", address: "Manningham Rd near Bulleen Rd, Bulleen, 3105", suburb: "Bulleen", lat: -37.76258, lng: 145.08388, scheduledAt: "12:44 PM", green: false, day: 2, originalOrder: 26 },
+            { id: "MAN05556", address: "High St near Mcgahy St, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.77313, lng: 145.11456, scheduledAt: "12:56 PM", green: false, day: 2, originalOrder: 27 },
+            { id: "MAN05598", address: "Williamsons Rd near Manningham Rd, Doncaster, 3108", suburb: "Doncaster", lat: -37.77859, lng: 145.12863, scheduledAt: "1:06 PM", green: false, day: 2, originalOrder: 28 },
+            { id: "MAN05175", address: "Lynnwood Pde near Pine Rd, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.76955, lng: 145.12853, scheduledAt: "1:14 PM", green: false, day: 2, originalOrder: 29 },
+            { id: "MAN05174", address: "Lynnwood Rd near Hickory St, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.76955, lng: 145.12657, scheduledAt: "1:22 PM", green: false, day: 2, originalOrder: 30 },
+            { id: "MAN05569", address: "Reynolds Rd opp Church Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.76095, lng: 145.14361, scheduledAt: "1:32 PM", green: false, day: 2, originalOrder: 31 },
+            { id: "MAN05572", address: "Reynolds Rd near Aumann Dr, Templestowe, 3106", suburb: "Templestowe", lat: -37.76234, lng: 145.15782, scheduledAt: "1:41 PM", green: false, day: 2, originalOrder: 32 },
+            { id: "MAN05573", address: "Reynolds Rd near Glendarragh Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.76288, lng: 145.1624, scheduledAt: "1:49 PM", green: false, day: 2, originalOrder: 33 },
+            { id: "MAN05575", address: "Reynolds Rd near Blackburn Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.763245, lng: 145.165535, scheduledAt: "1:57 PM", green: false, day: 2, originalOrder: 34 },
+            { id: "MAN05201", address: "Mackie Rd near Reynolds Rd, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.76534, lng: 145.17231, scheduledAt: "2:06 PM", green: false, day: 2, originalOrder: 35 },
+            { id: "MAN04108", address: "Springvale Rd near Springwood Cl, Donvale, 3111", suburb: "Donvale", lat: -37.77565, lng: 145.183, scheduledAt: "2:17 PM", green: false, day: 2, originalOrder: 36 },
+            { id: "MAN04111", address: "Springvale Rd in between Mitcham Rd and Pinetree Dr, Donvale, 3111", suburb: "Donvale", lat: -37.79509, lng: 145.17941, scheduledAt: "2:28 PM", green: false, day: 2, originalOrder: 37 },
+            { id: "MAN04115", address: "Springvale Rd near Mitcham Rd opp Pinetree Dr, Donvale, 3111", suburb: "Donvale", lat: -37.79511, lng: 145.17957, scheduledAt: "2:35 PM", green: false, day: 2, originalOrder: 38 },
+
+            // ==================== DAY 3 (ORANGE) - 38 STOPS ====================
+            { id: "MAN03965", address: "Mitcham Rd near Chippewa Ave, Mitcham, 3132", suburb: "Mitcham", lat: -37.80495, lng: 145.19004, scheduledAt: "9:03 AM", green: false, day: 3, originalOrder: 1 },
+            { id: "MAN01140", address: "Park Rd near Honybun Ct, Donvale, 3111", suburb: "Donvale", lat: -37.79331, lng: 145.19837, scheduledAt: "9:13 AM", green: false, day: 3, originalOrder: 2 },
+            { id: "MAN04854", address: "Park Rd near Alva Ave/539 Park Rd, Park Orchards, 3114", suburb: "Park Orchards", lat: -37.77826, lng: 145.211, scheduledAt: "9:24 AM", green: false, day: 3, originalOrder: 3 },
+            { id: "MAN01136", address: "Park Rd near Alva Ave/536 Park Rd, Park Orchards, 3114", suburb: "Park Orchards", lat: -37.77792, lng: 145.21168, scheduledAt: "9:32 AM", green: false, day: 3, originalOrder: 4 },
+            { id: "MAN04863", address: "Warrandyte Rd near Tortice Dr, Ringwood North, 3134", suburb: "Ringwood North", lat: -37.78746, lng: 145.23624, scheduledAt: "9:43 AM", green: false, day: 3, originalOrder: 5 },
+            { id: "MAN04396", address: "Warrandyte Rd near Mahoneys Ct, Warrandyte, 3113", suburb: "Warrandyte", lat: -37.74921, lng: 145.19475, scheduledAt: "10:00 AM", green: false, day: 3, originalOrder: 6 },
+            { id: "MAN04392", address: "Heidelberg-Warrandyte Rd near Deep Creek Dr, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.74939, lng: 145.17516, scheduledAt: "10:10 AM", green: false, day: 3, originalOrder: 7 },
+            { id: "MAN04391", address: "Andersons Creek Rd near Deep Creek Dr, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.75632, lng: 145.17364, scheduledAt: "10:18 AM", green: false, day: 3, originalOrder: 8 },
+            { id: "MAN04388", address: "Andersons Creek Rd near Canopus Dr, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.7618, lng: 145.1726, scheduledAt: "10:27 AM", green: false, day: 3, originalOrder: 9 },
+            { id: "MAN05574", address: "Reynolds Rd near Blackburn Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.763245, lng: 145.165535, scheduledAt: "10:36 AM", green: false, day: 3, originalOrder: 10 },
+            { id: "MAN05576", address: "Reynolds Rd near Hemingway Ave, Templestowe, 3106", suburb: "Templestowe", lat: -37.76302, lng: 145.16163, scheduledAt: "10:44 AM", green: false, day: 3, originalOrder: 11 },
+            { id: "MAN05577", address: "Reynolds Rd opp Aumann Dr, Templestowe, 3106", suburb: "Templestowe", lat: -37.76252, lng: 145.15758, scheduledAt: "10:52 AM", green: false, day: 3, originalOrder: 12 },
+            { id: "MAN05579", address: "Reynolds Rd near Lucleer Ct, Templestowe, 3106", suburb: "Templestowe", lat: -37.76153, lng: 145.14904, scheduledAt: "11:01 AM", green: false, day: 3, originalOrder: 13 },
+            { id: "MAN05580", address: "Reynolds Rd near Church Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.7608, lng: 145.14296, scheduledAt: "11:09 AM", green: false, day: 3, originalOrder: 14 },
+            { id: "MAN06000", address: "Williamson Rd near Atkinson St, Templestowe, 3106", suburb: "Templestowe", lat: -37.75566, lng: 145.13438, scheduledAt: "11:18 AM", green: false, day: 3, originalOrder: 15 },
+            { id: "MAN04521", address: "Fitzsimons Ln near Summerhill Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.74609, lng: 145.13627, scheduledAt: "11:27 AM", green: false, day: 3, originalOrder: 16 },
+            { id: "MAN04522", address: "Fitzsimons Ln opposite Parkwood Pl, Templestowe, 3106", suburb: "Templestowe", lat: -37.7506, lng: 145.13547, scheduledAt: "11:35 AM", green: false, day: 3, originalOrder: 17 },
+            { id: "MAN05623", address: "N/S Porter St, E/O Fitzsimons Ln, Templestowe, 3106", suburb: "Templestowe", lat: -37.75255, lng: 145.13573, scheduledAt: "11:43 AM", green: false, day: 3, originalOrder: 18 },
+            { id: "MAN05626", address: "Porter St near Church Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.75341, lng: 145.14344, scheduledAt: "11:52 AM", green: false, day: 3, originalOrder: 19 },
+            { id: "MAN04526", address: "Williamsons Rd near, Templestowe, 3106", suburb: "Templestowe", lat: -37.76033, lng: 145.13392, scheduledAt: "12:01 PM", green: false, day: 3, originalOrder: 20 },
+            { id: "MAN04527", address: "Williamsons Rd near Serpells Rd, Templestowe, 3106", suburb: "Templestowe", lat: -37.76244, lng: 145.13356, scheduledAt: "12:09 PM", green: false, day: 3, originalOrder: 21 },
+            { id: "MAN04530", address: "Williamsons Rd near King St, Doncaster, 3108", suburb: "Doncaster", lat: -37.77047, lng: 145.12941, scheduledAt: "12:18 PM", green: false, day: 3, originalOrder: 22 },
+            { id: "MAN00104", address: "Williamsons Rd near Eucalypt Ave, Templestowe Lower, 3107", suburb: "Templestowe Lower", lat: -37.77095, lng: 145.12869, scheduledAt: "12:26 PM", green: false, day: 3, originalOrder: 23 },
+            { id: "MAN04631", address: "Williams Rd near Henry St, Doncaster, 3108", suburb: "Doncaster", lat: -37.7742, lng: 145.12686, scheduledAt: "12:34 PM", green: false, day: 3, originalOrder: 24 },
+            { id: "MAN05187", address: "George Blvd near Astran Pl, Doncaster, 3108", suburb: "Doncaster", lat: -37.77874, lng: 145.13298, scheduledAt: "12:43 PM", green: false, day: 3, originalOrder: 25 },
+            { id: "MAN05188", address: "George St near Earl St, Doncaster, 3108", suburb: "Doncaster", lat: -37.77918, lng: 145.13675, scheduledAt: "12:51 PM", green: false, day: 3, originalOrder: 26 },
+            { id: "MAN05189", address: "George St near Church Rd, Doncaster, 3108", suburb: "Doncaster", lat: -37.77942, lng: 145.13875, scheduledAt: "12:59 PM", green: false, day: 3, originalOrder: 27 },
+            { id: "MAN05195", address: "George St near Dryden St, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.78208, lng: 145.15916, scheduledAt: "1:09 PM", green: false, day: 3, originalOrder: 28 },
+            { id: "MAN23379", address: "Blackburn Rd near King St, DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77454, lng: 145.16466, scheduledAt: "1:19 PM", green: false, day: 3, originalOrder: 29 },
+            { id: "MAN04018", address: "Blackburn Rd W/S near Zerbe Ave (Stop ID: 4018), DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77207, lng: 145.16496, scheduledAt: "1:27 PM", green: false, day: 3, originalOrder: 30 },
+            { id: "MAN04385", address: "Blackburn Rd E/S near Zerbe Ave (Stop ID: 4385), DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77255, lng: 145.16503, scheduledAt: "1:34 PM", green: false, day: 3, originalOrder: 31 },
+            { id: "MAN04383", address: "Blackburn Rd near Andersons Creek Rd (Stop ID: 4383), DONCASTER EAST, 3109", suburb: "Doncaster East", lat: -37.77724, lng: 145.16422, scheduledAt: "1:43 PM", green: false, day: 3, originalOrder: 32 },
+            { id: "MAN04110", address: "Springvale Rd near Leslie St, Donvale, 3111", suburb: "Donvale", lat: -37.78119, lng: 145.18206, scheduledAt: "1:54 PM", green: false, day: 3, originalOrder: 33 },
+            { id: "MAN04304", address: "Springvale Rd opp Sandra Ct, Donvale, 3111", suburb: "Donvale", lat: -37.77902, lng: 145.18222, scheduledAt: "2:02 PM", green: false, day: 3, originalOrder: 34 },
+            { id: "MAN04109", address: "Springvale Rd near Sandra Ct, Donvale, 3111", suburb: "Donvale", lat: -37.77918, lng: 145.1824, scheduledAt: "2:10 PM", green: false, day: 3, originalOrder: 35 },
+            { id: "MAN04111B", address: "Springvale Rd near Old Warrandyte Rd, Donvale, 3111", suburb: "Donvale", lat: -37.7845, lng: 145.18171, scheduledAt: "2:19 PM", green: false, day: 3, originalOrder: 36 },
+            { id: "MAN04116", address: "Springvale Rd near Solson Pl, Donvale, 3111", suburb: "Donvale", lat: -37.79865, lng: 145.17878, scheduledAt: "2:28 PM", green: false, day: 3, originalOrder: 37 },
+            { id: "MAN04117", address: "Springvale Rd near Astwick Dr, Donvale, 3111", suburb: "Donvale", lat: -37.80053, lng: 145.17846, scheduledAt: "2:36 PM", green: false, day: 3, originalOrder: 38 }
         ];
 
         // =========================================================================
         // 2. STATE MANAGEMENT
         // =========================================================================
-        const STORAGE_KEY_DONE = 'print_effect_completed_v2';
-        const STORAGE_KEY_DATA = 'print_effect_dataset_v2';
+        const STORAGE_KEY_DONE = 'print_effect_completed_v3';
+        const STORAGE_KEY_DATA = 'print_effect_dataset_v3';
 
         let rawStops = [];
         let activeStops = []; // Filtered by Day & ordered by Route Mode
@@ -396,11 +480,8 @@
         let selectedDay = 'all';    // 'all' or number (1, 2, 3...)
         let currentFilter = 'all';  // 'all', 'pending', 'completed', 'highlighted'
         let searchQuery = '';
-        let dataSourceLabel = 'Built-in Banyule';
-
-        let map;
-        let markersLayer;
-        let routeLinesLayer;
+        let dataSourceLabel = 'Manningham 3-Day Base';
+        let map, routeLinesLayer, markersLayer;
         let markersById = {};
 
         function loadInitialDataset() {
@@ -410,12 +491,12 @@
                     const parsed = JSON.parse(saved);
                     if (Array.isArray(parsed.stops) && parsed.stops.length > 0) {
                         rawStops = parsed.stops;
-                        DEPOT = parsed.depot || DEPOT;
-                        dataSourceLabel = parsed.source || 'Uploaded Sheet';
+                        if (parsed.depot) DEPOT = parsed.depot;
+                        if (parsed.source) dataSourceLabel = parsed.source;
                         return;
                     }
                 } catch (e) {
-                    console.warn('Could not load saved dataset', e);
+                    console.warn('Could not load saved dataset, falling back to default:', e);
                 }
             }
             rawStops = DEFAULT_STOPS.map(s => ({ ...s }));
@@ -427,52 +508,53 @@
 
         function saveDatasetState() {
             localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify({
-                depot: DEPOT,
                 stops: rawStops,
+                depot: DEPOT,
                 source: dataSourceLabel
             }));
         }
 
         // =========================================================================
-        // 3. DISTANCE & NEAREST-NEIGHBOR ROUTE OPTIMIZER
+        // 3. DISTANCE & ROUTE OPTIMIZATION (Haversine + Nearest Neighbor)
         // =========================================================================
         function haversineKm(lat1, lon1, lat2, lon2) {
             const R = 6371;
             const dLat = (lat2 - lat1) * Math.PI / 180;
             const dLon = (lon2 - lon1) * Math.PI / 180;
-            const a = Math.sin(dLat / 2) ** 2 +
-                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                      Math.sin(dLon / 2) ** 2;
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
             return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
 
         function optimizeRouteSequence(stops, depot) {
-            const valid = stops.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng));
-            const invalid = stops.filter(s => !Number.isFinite(s.lat) || !Number.isFinite(s.lng));
-            if (valid.length <= 2) return [...valid, ...invalid];
-
-            // Nearest neighbor starting from depot
-            const unvisited = [...valid];
+            const unvisited = [...stops];
             const ordered = [];
-            let currentLat = depot.lat;
-            let currentLng = depot.lng;
+            let curLat = depot.lat;
+            let curLng = depot.lng;
 
             while (unvisited.length > 0) {
                 let bestIdx = 0;
                 let bestDist = Infinity;
                 for (let i = 0; i < unvisited.length; i++) {
-                    const d = haversineKm(currentLat, currentLng, unvisited[i].lat, unvisited[i].lng);
-                    if (d < bestDist) {
-                        bestDist = d;
-                        bestIdx = i;
+                    const s = unvisited[i];
+                    if (Number.isFinite(s.lat) && Number.isFinite(s.lng)) {
+                        const d = haversineKm(curLat, curLng, s.lat, s.lng);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            bestIdx = i;
+                        }
                     }
                 }
                 const next = unvisited.splice(bestIdx, 1)[0];
                 ordered.push(next);
-                currentLat = next.lat;
-                currentLng = next.lng;
+                if (Number.isFinite(next.lat) && Number.isFinite(next.lng)) {
+                    curLat = next.lat;
+                    curLng = next.lng;
+                }
             }
-            return [...ordered, ...invalid];
+            return ordered;
         }
 
         function computeTotalDistanceKm(stops) {
@@ -789,11 +871,11 @@
                 lat: -37.8213,
                 lng: 145.1764
             };
-            dataSourceLabel = 'Built-in Banyule';
+            dataSourceLabel = 'Manningham 3-Day Base';
             selectedDay = 'all';
             closeUploadModal();
             refreshEntireApp();
-            showToast('Restored built-in Banyule route');
+            showToast('Restored built-in 3-Day Manningham route');
         }
 
         function extractSuburb(addr) {
